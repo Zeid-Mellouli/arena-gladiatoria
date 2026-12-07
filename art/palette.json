@@ -1,0 +1,173 @@
+{
+  "$doc": "Palette d'Arena Gladiatoria, tenue par l'art-director. Référence : art/ART_BIBLE.md §1.7. Couleurs en hexadécimal sRGB. Chaque famille a 3 paliers de valeur : shadow (ombre : creux, occlusion, bas du dégradé vertical), mid (mi-ton : couleur posée), light (lumière : chanfreins usés, hauts). rough et metal : réglages PBR de la famille. Dans factions, une chaîne (ex. \"bronze\") renvoie à une famille de families. Le bloc ambiance se recopie tel quel dans data/config.json -> ambiance (game-designer).",
+  "version": 2,
+  "game": "arena-gladiatoria",
+  "style": "stylized-pbr",
+
+  "families": {
+    "sand":      { "shadow": "#9c7a45", "mid": "#d1aa66", "light": "#f0d59a", "rough": 0.95, "metal": 0 },
+    "stone":     { "shadow": "#6b6158", "mid": "#a89a86", "light": "#d9ccb4", "rough": 0.9, "metal": 0 },
+    "stoneDark": { "shadow": "#3a332d", "mid": "#5a5048", "light": "#7d7266", "rough": 0.9, "metal": 0 },
+    "tunnel":    { "shadow": "#1a1410", "mid": "#2a221b", "light": "#3d3228", "rough": 0.95, "metal": 0 },
+    "banner":    { "shadow": "#6e1519", "mid": "#a8242a", "light": "#d4483e", "alt": "#8f1d22", "rough": 0.85, "metal": 0 },
+    "cloth":     { "shadow": "#9a9384", "mid": "#d8d0bc", "light": "#f2ecdc", "rough": 0.85, "metal": 0 },
+    "leather":   { "shadow": "#3f2818", "mid": "#6a4428", "light": "#95653e", "rough": 0.75, "metal": 0 },
+    "wood":      { "shadow": "#4a3220", "mid": "#7a5434", "light": "#a87a4e", "rough": 0.85, "metal": 0 },
+    "rope":      { "shadow": "#8a7652", "mid": "#c8b08a", "light": "#e6d3ae", "rough": 0.9, "metal": 0 },
+    "skin":      { "shadow": "#8a5a3c", "mid": "#c58b5f", "light": "#e8b48a", "rough": 0.8, "metal": 0 },
+    "bronze":    { "shadow": "#6e4a22", "mid": "#b07a3a", "light": "#e0a95a", "rough": 0.45, "metal": 0.7 },
+    "iron":      { "shadow": "#2c2c32", "mid": "#4a4a52", "light": "#7a7a86", "rough": 0.45, "metal": 0.6 },
+    "gold":      { "shadow": "#9a7020", "mid": "#e0b040", "light": "#f6d77a", "rough": 0.4, "metal": 0.7 },
+    "veteran":   { "shadow": "#1f1c1b", "mid": "#34302d", "light": "#56504a", "rough": 0.85, "metal": 0 }
+  },
+
+  "skinTones": [
+    { "name": "claire", "shadow": "#a8775a", "mid": "#e0a982", "light": "#f4c8a4" },
+    { "name": "mate",   "shadow": "#8a5a3c", "mid": "#c58b5f", "light": "#e8b48a" },
+    { "name": "foncee", "shadow": "#5a3624", "mid": "#8d5a3b", "light": "#b07a56" }
+  ],
+
+  "factions": {
+    "player": {
+      "$doc": "Joueur : formes rondes, bleu + bronze. Le bleu saturé et le cyan lui sont réservés. special = Tourbillon (bible §3.7).",
+      "main": { "shadow": "#1d4a80", "mid": "#2f6fb8", "light": "#5a96d8" },
+      "zone": "tunique (buste) et pagne",
+      "trim": "bronze",
+      "secondary": "leather",
+      "skin": "skin",
+      "ring": { "core": "#6fd6ff", "edge": "#12324d" },
+      "trail": "#dff6ff",
+      "special": {
+        "core": "#6fd6ff",
+        "edge": "#12324d",
+        "edgeWidthM": 0.06,
+        "ringWidthM": 0.25,
+        "ringOpacity": 0.6,
+        "ringStartRadiusM": 0.5,
+        "trail": "#6fd6ff",
+        "trailEmissive": 2.0,
+        "trailLifeS": 0.2
+      }
+    },
+    "retiarius": {
+      "$doc": "Rétiaire léger : anguleux et fin, brique, tête nue, trident (hampe bois, dents fer). Vétéran (2e jeu de couleurs de sommets COLOR_1, ADR 004) : zone de camp en noir de suie, garniture en or, peau inchangée (bible §1.6.1).",
+      "main": { "shadow": "#7a2a1a", "mid": "#b5462e", "light": "#d9704f" },
+      "zone": "tunique courte à une épaule (buste), pagne et ceinture de tissu",
+      "trim": "iron",
+      "secondary": "leather",
+      "weapon": ["wood", "iron"],
+      "skin": "skin",
+      "trail": "#fff1e0",
+      "variants": {
+        "veteran": { "main": "veteran", "trim": "gold", "trimZone": "galerus (épaulière gauche) ; les dents du trident restent en fer" }
+      }
+    },
+    "murmillo": {
+      "$doc": "Murmillon lourd : anguleux et massif. Face sombre (scutum sang-de-boeuf, fer), dos clair (peau, ceinture). Vétéran (2e jeu de couleurs de sommets COLOR_1, ADR 004) : zone de camp en noir de suie, garniture en or, peau inchangée (bible §1.6.1).",
+      "main": { "shadow": "#45180f", "mid": "#6e2a20", "light": "#9a4434" },
+      "zone": "face avant du scutum (sans le bord ni l'umbo en fer), pagne et ceinture de tissu",
+      "armor": "iron",
+      "secondary": "leather",
+      "skin": "skin",
+      "trail": "#fff1e0",
+      "variants": {
+        "veteran": { "main": "veteran", "trim": "gold", "trimZone": "casque (bord et crête), bord et umbo du scutum ; glaive, manica et jambière restent en fer" }
+      }
+    },
+    "boss": {
+      "$doc": "Champion de Rome : pointu, pourpre + or, filet en corde.",
+      "main": { "shadow": "#3a1850", "mid": "#5b2a7a", "light": "#8448a8" },
+      "zone": "cape, jupe à lames et tunique",
+      "trim": { "shadow": "#9a7420", "mid": "#e8b84a", "light": "#f8dc8a", "rough": 0.4, "metal": 0.7 },
+      "armor": "iron",
+      "net": "rope",
+      "skin": "skin",
+      "trail": "#f8dc8a"
+    },
+    "emperor": {
+      "$doc": "Empereur : toge claire à bande pourpre, couronne de laurier dorée (non métallique, un seul matériau).",
+      "toga": "cloth",
+      "stripe": "#5b2a7a",
+      "laurel": "gold",
+      "skin": "skin"
+    }
+  },
+
+  "danger": {
+    "$doc": "Réservé aux télégraphes et au reflet de l'arme des ennemis en élan. Aucune autre surface ne combine une teinte de 18 à 38 degrés et une saturation TSV au-dessus de 70 %. Reflet en 2 temps (bible §2.6.1) : glintEmissive sans halo dès le début de l'élan, glintEmissivePeak (au-dessus du seuil du bloom) pendant les glintPeakLeadS secondes qui précèdent le coup.",
+    "fill": "#ff7a1a",
+    "fillOpacity": 0.6,
+    "edge": "#ffffff",
+    "edgeWidthM": 0.1,
+    "backdrop": "#2a1a10",
+    "backdropOpacity": 0.45,
+    "glint": "#ff7a1a",
+    "glintEmissive": 1.0,
+    "glintEmissivePeak": 3.5,
+    "glintPeakLeadS": 0.25,
+    "impactFlash": "#ffffff"
+  },
+
+  "feedback": {
+    "hitFlash": "#ffffff",
+    "hitFlashPeak": 0.9,
+    "blockSpark": "#fff3c4",
+    "dust": "#d1aa66",
+    "dustOpacity": 0.5,
+    "trailOpacity": 0.8,
+    "contactShadow": "#2a1d10",
+    "contactShadowOpacity": 0.35
+  },
+
+  "crowd": {
+    "$doc": "Une couleur de vêtement par copie (tirée par le rng à graine), saturation TSV 40 % au plus. La peau prend un des 3 tons de skinTones, jamais la couleur de la copie.",
+    "maxSaturation": 0.4,
+    "clothes": ["#9a8466", "#7d8a99", "#866052", "#b8a888", "#6e7a5a", "#9a6e7e", "#c9bfa8", "#5e5a66"]
+  },
+
+  "ui": {
+    "$doc": "Couleurs de l'interface, validées par l'art-director le 2026-12-02 (design/UX.md §1.3). L'orange danger #ff7a1a, et toute teinte de 18 à 38 degrés à saturation TSV au-dessus de 70 %, sont interdits dans l'interface, sans exception (GDD §10.3) : ils sont réservés aux télégraphes et aux élans. bossHealth : pourpre du boss éclairci (teinte 276, saturation 49 %), réservé à la barre du Champion. Les voiles utilisent la couleur panel.",
+    "health": "#c8323a",
+    "healthBack": "#3a1214",
+    "stamina": "#e8c25a",
+    "special": "#6fd6ff",
+    "crowdGauge": "#e0b040",
+    "text": "#f2ecdc",
+    "textDim": "#c9bfa8",
+    "panel": "#1e1a16",
+    "panelOpacity": 0.8,
+    "veilPauseOpacity": 0.65,
+    "veilCardsOpacity": 0.45,
+    "barBack": "#2e2a22",
+    "bossHealth": "#a066c8",
+    "bossBorder": "#e8b84a",
+    "selected": "#3a3128",
+    "border": "#5a5048"
+  },
+
+  "ambiance": {
+    "sun": { "color": "#ffcf96", "intensity": 2.4, "elevationDeg": 40, "azimuthDeg": -60 },
+    "hemi": { "sky": "#a9c6ea", "ground": "#b08a55", "intensity": 0.45 },
+    "sky": { "top": "#6f9fd8", "bottom": "#f4c98c" },
+    "fog": { "near": 30, "far": 120 }
+  },
+
+  "lighting": {
+    "$doc": "Le reste de l'ambiance (non lu dans config.json, valeurs du preset stylized-pbr) et la convention du soleil. Axes three.js : Y en haut, nord = -Z (haut de l'écran), est = +X (droite). elevationDeg : hauteur au-dessus de l'horizon. azimuthDeg : direction où se trouve le soleil vu depuis le point suivi (d'où vient la lumière), mesurée à partir du nord (-Z), positive vers l'est (+X) : 0 = haut de l'écran, 90 = droite, 180 = bas, -90 = gauche. Direction unitaire vers le soleil = (cos e * sin a, sin e, -cos e * cos a). Vérification : à 34,4 m, offset = (-22.8, 22.1, -13.2), soit l'offset (-23, 22, -13) de la version 1 ; à 60 m du centre de l'arène (ADR 005) : (-39.8, 38.6, -23.0). Le soleil est dans ambiance.sun (il n'y a plus de lighting.sun). Ombres vers l'azimut 120 (bas-droite de l'écran). Brouillard : couleur = ambiance.sky.bottom ; il agit sur la profondeur de vue, et le sol visible le plus profond est à 22,8 m (26,8 m avec la caméra à 20 m), donc rien n'est voilé en jeu.",
+    "exposure": 0.95,
+    "envIntensity": 0.3,
+    "sunCheck": {
+      "unitToSun": [-0.663, 0.643, -0.383],
+      "distanceM": 34.4,
+      "offset": [-22.8, 22.1, -13.2],
+      "offsetV1": [-23, 22, -13],
+      "offsetAt60m": [-39.8, 38.6, -23.0],
+      "shadowAzimuthDeg": 120,
+      "elevationMinDeg": 35,
+      "blenderUnitToSun": [-0.663, 0.383, 0.643]
+    },
+    "shadowMapSize": 2048,
+    "bloom": { "strength": 0.25, "radius": 0.5, "threshold": 1.1 },
+    "outline": null
+  }
+}

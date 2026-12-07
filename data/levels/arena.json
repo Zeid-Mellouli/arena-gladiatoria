@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "arena",
+  "sand": { "halfX": 15, "halfZ": 11 },
+  "unplayableBand": 2,
+  "playable": { "halfX": 13, "halfZ": 9 },
+  "wall": { "height": 3, "thickness": 1 },
+  "playerStart": { "x": 0, "z": 0, "headingDeg": 0 },
+  "gates": [
+    {
+      "id": "east",
+      "x": 15,
+      "z": 0,
+      "inward": { "x": -1, "z": 0 },
+      "openingWidth": 2.6,
+      "openingHeight": 2.9,
+      "entry": { "x": 12, "z": 0 },
+      "spawnSlots": [
+        { "x": 17, "z": 0 },
+        { "x": 18.5, "z": 0 },
+        { "x": 20, "z": 0 }
+      ]
+    },
+    {
+      "id": "west",
+      "x": -15,
+      "z": 0,
+      "inward": { "x": 1, "z": 0 },
+      "openingWidth": 2.6,
+      "openingHeight": 2.9,
+      "entry": { "x": -12, "z": 0 },
+      "spawnSlots": [
+        { "x": -17, "z": 0 },
+        { "x": -18.5, "z": 0 },
+        { "x": -20, "z": 0 }
+      ]
+    },
+    {
+      "id": "north",
+      "x": 0,
+      "z": -11,
+      "inward": { "x": 0, "z": 1 },
+      "openingWidth": 2.6,
+      "openingHeight": 2.9,
+      "entry": { "x": 0, "z": -8 },
+      "spawnSlots": [
+        { "x": 0, "z": -13 },
+        { "x": 0, "z": -14.5 },
+        { "x": 0, "z": -16 }
+      ]
+    }
+  ],
+  "columns": [
+    { "id": "nw", "x": -6, "z": -3.5, "radius": 0.4, "height": 2.0 },
+    { "id": "ne", "x": 6, "z": -3.5, "radius": 0.4, "height": 1.6 },
+    { "id": "sw", "x": -6, "z": 3.5, "radius": 0.4, "height": 1.4 },
+    { "id": "se", "x": 6, "z": 3.5, "radius": 0.4, "height": 1.2 }
+  ],
+  "tribune": { "centerX": 0, "wallZ": -11, "frontZ": -9.5, "width": 9, "floorHeight": 3.2 },
+  "emperor": { "x": 0, "z": -10.3, "floorHeight": 3.2 }
+}

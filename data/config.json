@@ -1,0 +1,231 @@
+{
+  "title": "Arena Gladiatoria",
+  "style": "stylized-pbr",
+  "quality": "medium",
+  "seed": 1,
+  "player": {
+    "maxHp": 100,
+    "turnRate": 20,
+    "radius": 0.45,
+    "mass": 1,
+    "aimDeadzone": 0.05,
+    "walkSpeed": 3,
+    "runSpeed": 5.6
+  },
+  "camera": {
+    "fovDeg": 40,
+    "pitchDeg": 55,
+    "distance": 16,
+    "northBias": 1.5,
+    "overview": { "focusZ": -5, "distance": 26, "rate": 3, "maxPlayerZ": 2, "northRamp": 3 },
+    "distanceMin": 14,
+    "distanceMax": 20,
+    "followRate": 6,
+    "lookAheadFactor": 0.25,
+    "lookAheadMax": 2,
+    "edgeMargin": 1,
+    "near": 1,
+    "far": 600,
+    "victoryGlide": 1.5,
+    "victoryOffsetZ": 1.3,
+    "height": 3,
+    "smoothing": 8
+  },
+  "ambiance": {
+    "sun": { "color": "#ffcf96", "intensity": 2.4, "elevationDeg": 40, "azimuthDeg": -60 },
+    "hemi": { "sky": "#a9c6ea", "ground": "#b08a55", "intensity": 0.45 },
+    "sky": { "top": "#6f9fd8", "bottom": "#f4c98c" },
+    "fog": { "near": 30, "far": 120 },
+    "shadow": { "center": [0, 0], "halfSize": 22 }
+  },
+  "lightingM3": {
+    "sun": { "color": "#ffca8a", "intensity": 2.3, "elevationDeg": 40, "azimuthDeg": -60 },
+    "hemi": { "sky": "#8c9cff", "ground": "#b0805a", "intensity": 0.7 },
+    "shadow": { "center": [0, 0], "halfSize": 22, "softness": 3 }
+  },
+  "limits": { "maxEnemies": 8, "maxAttackers": 2, "maxTelegraphs": 6, "maxSpectators": 800 },
+  "telegraph": { "minLead": 0.8, "minWindup": 0.5 },
+  "stamina": { "max": 100, "regenPerSec": 30, "regenDelay": 0.6 },
+  "hurt": { "stun": 0.25, "knockback": 0.8, "iframes": 0.6 },
+  "classes": {
+    "sword": {
+      "model": "gladiator.glb", "ring": "#4aa8ff", "moveSpeed": 3.75,
+      "weapon": { "shape": "arc", "range": 1.9, "arcDeg": 110, "hits": [
+        { "damage": 12, "windup": 0.12, "active": 0.08, "recovery": 0.28, "knockback": 0, "stamina": 0 },
+        { "damage": 12, "windup": 0.12, "active": 0.08, "recovery": 0.28, "knockback": 0, "stamina": 0 },
+        { "damage": 22, "windup": 0.22, "active": 0.1, "recovery": 0.5, "knockback": 1.5, "stamina": 0 }
+      ] },
+      "attack": { "buffer": 0.25, "comboWindow": 0.3, "moveFactor": 0.3 },
+      "block": { "arcDeg": 120, "moveFactor": 0.5, "staminaPerDamage": 1.0, "guardBreakStun": 0.8, "perfectWindow": 0.15, "perfectStagger": 1.0, "perfectRearm": 0.25 },
+      "roll": { "cost": 25, "duration": 0.4, "distance": 3.4, "iframeStart": 0.05, "iframeEnd": 0.35, "recovery": 0.1 },
+      "special": { "type": "burst", "cooldown": 12, "damage": 35, "radius": 3, "duration": 0.5, "hitAt": [0.3], "knockback": 3, "stun": 0, "invulnerable": true, "spin": 2 }
+    },
+    "spear": {
+      "model": "gladiator_spear.glb", "ring": "#35d6a0", "moveSpeed": 3.75,
+      "weapon": { "shape": "thrust", "range": 3.0, "width": 0.9, "hits": [
+        { "damage": 18, "windup": 0.2, "active": 0.1, "recovery": 0.4, "knockback": 0.5, "stamina": 4 },
+        { "damage": 28, "windup": 0.3, "active": 0.1, "recovery": 0.65, "knockback": 2, "stamina": 8 }
+      ] },
+      "attack": { "buffer": 0.25, "comboWindow": 0.3, "moveFactor": 0.25 },
+      "block": { "arcDeg": 90, "moveFactor": 0.6, "staminaPerDamage": 1.4, "guardBreakStun": 0.8, "perfectWindow": 0.15, "perfectStagger": 1.0, "perfectRearm": 0.25 },
+      "roll": { "cost": 25, "duration": 0.4, "distance": 3.4, "iframeStart": 0.05, "iframeEnd": 0.35, "recovery": 0.1 },
+      "special": { "type": "dash", "cooldown": 11, "damage": 45, "distance": 4.5, "width": 1.6, "duration": 0.35, "hitAt": [], "knockback": 2.5, "stun": 0, "invulnerable": true, "spin": 0 }
+    },
+    "warhammer": {
+      "model": "gladiator_warhammer.glb", "ring": "#ffa02e", "moveSpeed": 3.4,
+      "weapon": { "shape": "arc", "range": 2.1, "arcDeg": 100, "hits": [
+        { "damage": 24, "windup": 0.35, "active": 0.1, "recovery": 0.45, "knockback": 1, "stun": 0.6, "stamina": 10 },
+        { "damage": 36, "windup": 0.5, "active": 0.12, "recovery": 0.65, "knockback": 2.5, "stun": 1.4, "stamina": 16, "pierceShield": true }
+      ] },
+      "attack": { "buffer": 0.3, "comboWindow": 0.35, "moveFactor": 0.2 },
+      "block": { "arcDeg": 100, "moveFactor": 0.35, "staminaPerDamage": 1.2, "guardBreakStun": 0.9, "perfectWindow": 0.15, "perfectStagger": 1.3, "perfectRearm": 0.25 },
+      "roll": { "cost": 30, "duration": 0.45, "distance": 3.0, "iframeStart": 0.05, "iframeEnd": 0.38, "recovery": 0.15 },
+      "special": { "type": "burst", "cooldown": 13, "damage": 40, "radius": 3.4, "duration": 0.8, "hitAt": [0.55], "knockback": 2, "stun": 2.0, "invulnerable": true, "spin": 0 }
+    },
+    "greataxe": {
+      "model": "gladiator_greataxe.glb", "ring": "#f2efe6", "moveSpeed": 3.6,
+      "weapon": { "shape": "arc", "range": 2.3, "arcDeg": 170, "hits": [
+        { "damage": 18, "windup": 0.24, "active": 0.1, "recovery": 0.36, "knockback": 0.5, "stamina": 6 },
+        { "damage": 28, "windup": 0.34, "active": 0.12, "recovery": 0.55, "knockback": 2, "stamina": 10 }
+      ] },
+      "attack": { "buffer": 0.25, "comboWindow": 0.3, "moveFactor": 0.3 },
+      "block": { "arcDeg": 90, "moveFactor": 0.45, "staminaPerDamage": 1.3, "guardBreakStun": 0.8, "perfectWindow": 0.15, "perfectStagger": 1.0, "perfectRearm": 0.25 },
+      "roll": { "cost": 25, "duration": 0.4, "distance": 3.4, "iframeStart": 0.05, "iframeEnd": 0.35, "recovery": 0.1 },
+      "special": { "type": "burst", "cooldown": 13, "damage": 28, "radius": 3.2, "duration": 0.9, "hitAt": [0.25, 0.7], "knockback": 2, "stun": 0, "invulnerable": true, "spin": 3 }
+    },
+    "trident": {
+      "model": "gladiator_trident.glb", "ring": "#22e0e0", "moveSpeed": 3.9,
+      "weapon": { "shape": "thrust", "range": 2.5, "width": 1.2, "hits": [
+        { "damage": 14, "windup": 0.16, "active": 0.09, "recovery": 0.32, "knockback": 0, "stamina": 2 },
+        { "damage": 14, "windup": 0.16, "active": 0.09, "recovery": 0.32, "knockback": 0, "stamina": 2 },
+        { "damage": 24, "windup": 0.28, "active": 0.1, "recovery": 0.5, "knockback": 1.5, "stamina": 6 }
+      ] },
+      "attack": { "buffer": 0.25, "comboWindow": 0.3, "moveFactor": 0.3 },
+      "block": { "arcDeg": 100, "moveFactor": 0.55, "staminaPerDamage": 1.2, "guardBreakStun": 0.8, "perfectWindow": 0.15, "perfectStagger": 1.0, "perfectRearm": 0.25 },
+      "roll": { "cost": 25, "duration": 0.4, "distance": 3.4, "iframeStart": 0.05, "iframeEnd": 0.35, "recovery": 0.1 },
+      "special": { "type": "throw", "cooldown": 9, "damage": 12, "radius": 2.2, "distance": 5, "duration": 0.45, "hitAt": [0.6], "knockback": 0, "stun": 0, "root": 3, "invulnerable": false, "spin": 0 }
+    }
+  },
+  "combat": { "knockbackDamping": 8 },
+  "enemies": {
+    "leashDelay": 5,
+    "tokenTimeout": 3,
+    "corpseTime": 2.5,
+    "separation": { "padding": 0.15, "steerRange": 0.6, "ringRange": 2.2, "steerSpeed": 1.2, "passes": 6 },
+    "variants": [
+      { "hpMult": 1, "dmgMult": 1 },
+      { "hpMult": 1, "dmgMult": 1 }
+    ],
+    "retiarius": {
+      "hp": 40, "speed": 4.05, "radius": 0.45, "mass": 1,
+      "orbitRadius": 4, "orbitSpeedFactor": 0.5, "orbitSwitchMin": 2, "orbitSwitchMax": 4,
+      "attackRange": 2.4, "trackUntil": 0.25, "cooldown": 3.2,
+      "weapon": { "shape": "thrust", "range": 2.6, "width": 0.8, "hits": [{ "damage": 8, "windup": 0.75, "active": 0.1, "recovery": 1.2, "knockback": 0.8 }] },
+      "retreat": 2.5, "stunOnHit": 0.35
+    },
+    "murmillo": {
+      "hp": 120, "speed": 1.8, "turnRateDeg": 68, "radius": 0.55, "mass": 3,
+      "attackRange": 2.2, "trackUntil": 0.25, "holdRadius": 3.8, "cooldown": 2.6,
+      "weapon": { "shape": "arc", "range": 2.2, "arcDeg": 100, "hits": [{ "damage": 16, "windup": 1.0, "active": 0.1, "recovery": 1.5, "knockback": 0.8 }] },
+      "shieldHalfAngleDeg": 60, "shieldPushback": 0.6, "backHalfAngleDeg": 60, "stun": 1.0
+    }
+  },
+  "boss": {
+    "hp": 1200, "speed": 2.4, "turnRateDeg": 180, "radius": 0.7, "mass": 8,
+    "pauseMin": 1.6, "pauseMax": 2.8,
+    "weights": { "bands": [4, 9], "thrust": [2, 3, 2], "net": [0, 2, 3], "slam": [3, 1, 0] },
+    "weapons": {
+      "thrust": { "shape": "thrust", "range": 9, "width": 1.4, "hits": [{ "damage": 22, "windup": 1.1, "active": 0.35, "recovery": 1.7, "knockback": 0.8 }] },
+      "net": { "shape": "disc", "range": 2.0, "hits": [{ "damage": 6, "windup": 1.2, "active": 0, "recovery": 1.0, "knockback": 0 }] },
+      "slam": { "shape": "ring", "range": 5.5, "inner": 1.5, "hits": [{ "damage": 28, "windup": 1.5, "active": 0, "recovery": 2.0, "knockback": 3 }] }
+    },
+    "thrust": { "tipLength": 0.6, "dashDistance": 8, "maxRepeat": 2 },
+    "net": { "netDuration": 1.5, "maxRepeat": 1 },
+    "slam": { "maxRepeat": 2 },
+    "perfectStagger": 1.5,
+    "phase2At": 0.5,
+    "phase2PauseFactor": 0.6,
+    "roarDuration": 1.5,
+    "phase2NetThenThrust": true
+  },
+  "waves": { "startInvulnerability": 3, "healBetween": 45, "healPerGroup": 6, "nextGroupAlive": 1, "nextGroupDelay": 30, "groupBreak": 6, "introDuration": 4, "clearDuration": 4 },
+  "flow": { "victoryDelay": 3.0, "defeatDelay": 2.5 },
+  "upgradeOffer": { "count": 3 },
+  "upgrades": [
+    { "id": "damage", "stat": "damageMult", "op": "add", "value": 0.2, "max": 3, "weight": 1 },
+    { "id": "vitality", "stat": "hpMax", "op": "add", "value": 25, "max": 3, "weight": 1, "heal": 25 },
+    { "id": "speed", "stat": "moveSpeedMult", "op": "add", "value": 0.12, "max": 2, "weight": 1 },
+    { "id": "cooldown", "stat": "specialCooldownMult", "op": "mul", "value": 0.8, "max": 3, "weight": 1 },
+    { "id": "guard", "stat": "blockCostMult", "op": "mul", "value": 0.7, "max": 2, "weight": 1 },
+    { "id": "stamina", "stat": "staminaMax", "op": "add", "value": 25, "max": 2, "weight": 0,
+      "also": { "stat": "staminaRegenMult", "op": "add", "value": 0.2 } },
+    { "id": "crowd", "stat": "crowdGainMult", "op": "mul", "value": 1.3, "max": 2, "weight": 0 }
+  ],
+  "crowd": {
+    "gain": { "hit": 1, "finisher": 4, "kill": 5, "multiHit": 4, "doubleKill": 8, "perfectBlock": 8, "closeDodge": 6, "backstab": 4 },
+    "loss": { "hurt": 12, "shieldHit": 2 },
+    "doubleKillWindow": 2,
+    "idleDelay": 5,
+    "idleDrainPerSec": 4,
+    "favor": { "duration": 10, "damageMult": 1.3, "staminaRegenMult": 2, "scoreMult": 2 }
+  },
+  "score": {
+    "kill": { "retiarius": 100, "murmillo": 250, "boss": 2000 },
+    "perCrowdPoint": 10,
+    "waveClear": 300,
+    "flawlessWave": 500,
+    "victory": 3000,
+    "perHpLeft": 20
+  },
+  "feel": {
+    "hitStop": 0.06,
+    "shake": { "max": 0.22, "decay": 2.2, "hit": 0.35, "kill": 0.45, "hurt": 0.7, "block": 0.3, "frequency": 38 },
+    "numberLife": 0.8, "numberRise": 1.1,
+    "dustLife": 0.45, "dustStep": 0.9, "dustRollEvery": 0.05,
+    "phase2Message": 3
+  },
+  "audio": { "masterDb": 0, "sfxDb": -3, "crowdDb": -4, "murmurDb": -4, "fanfareDb": -5, "uiDb": -9,
+    "volumes": { "master": 0.9, "effects": 0.9, "crowd": 0.8 },
+    "beast": { "pitch": { "lion": 1, "tiger": 1.14, "elephant": 1 }, "hurtGap": 0.6 } },
+  "beasts": {
+    "enterSpeed": 3, "corpseTime": 3, "aimDeg": 20, "flash": 0.2, "columnMargin": 0.15, "columnLook": 2,
+    "kinds": {
+      "lion": { "hp": 160, "speed": 3.2, "turnRateDeg": 220, "radius": 0.7, "damage": 18, "knockback": 1, "attackRange": 2.1, "strikeOffset": 1.4, "strikeRadius": 1.1, "windup": 0.8, "active": 0.15, "recovery": 1.1 },
+      "tiger": { "hp": 130, "speed": 3.9, "turnRateDeg": 260, "radius": 0.7, "damage": 15, "knockback": 0.8, "attackRange": 2.1, "strikeOffset": 1.4, "strikeRadius": 1.1, "windup": 0.65, "active": 0.15, "recovery": 0.9 },
+      "elephant": { "hp": 400, "speed": 2.2, "turnRateDeg": 100, "radius": 1.3, "damage": 30, "knockback": 3, "attackRange": 2.9, "strikeOffset": 2.1, "strikeRadius": 1.6, "windup": 1.3, "active": 0.2, "recovery": 1.8 }
+    }
+  },
+  "beastView": {
+    "smoothing": 18, "maxExtrapolation": 0.15, "flash": 0.45, "duckRamp": 2.5,
+    "rim": { "rimColor": "#ff6a30", "rimStrength": 0.55, "rimPower": 3.5, "outlineColor": "#140a06", "outlineWidth": 0.035 },
+    "bar": { "fill": "#e8412c", "back": "#1a0f08", "height": 0.14, "border": 0.05 },
+    "kinds": {
+      "lion": { "stride": 1.02, "barY": 1.9, "barWidth": 1.4, "lift": 0.05, "duckScale": 1, "shape": [0.7, 1.2, 1.4], "coat": "#c8913f", "accent": "#6b3a1c" },
+      "tiger": { "stride": 1.13, "barY": 1.8, "barWidth": 1.4, "lift": 0.08, "duckScale": 1, "shape": [0.65, 1.15, 1.5], "coat": "#d8701f", "accent": "#241710" },
+      "elephant": { "stride": 1.24, "barY": 4.0, "barWidth": 2.2, "lift": 0.04, "duckScale": 0.75, "shape": [1.5, 2.7, 2.4], "coat": "#8b8580", "accent": "#6e625c" }
+    }
+  },
+  "online": {
+    "maxPlayers": 5, "minPlayers": 2, "snapshotHz": 20, "countdown": 3, "matchSeconds": 180, "hurtIframes": 0.25,
+    "spawnHalfX": 9, "spawnHalfZ": 6, "reconnectSeconds": 15, "inputSilence": 0.25, "inputQueue": 8,
+    "inputBuffer": 3,
+    "inputDrainSeconds": 1,
+    "interpolation": 0.1,
+    "interpolationMax": 0.2,
+    "interpolationMargin": 0.02,
+    "extrapolation": 0.1,
+    "link": {
+      "retryDelays": [0.25, 0.5, 1, 1.5, 2],
+      "giveUpSeconds": 45,
+      "attemptTimeout": 5,
+      "silenceTimeout": 4
+    },
+    "spectatorView": { "focusZ": 3, "distance": 34 },
+    "spectatorHz": 10, "maxSpectators": 50, "maxConnections": 150,
+    "maxRooms": 10, "maxPerIp": 20, "roomIdleSeconds": 600,
+    "vote": { "period": 60, "open": 10, "minInterval": 0.5, "grace": 0.4 },
+    "gauge": { "max": 100, "perCheer": 4, "decayPerSec": 1.5, "minInterval": 1, "elephantAt": 60 },
+    "rings": ["#2f7bff", "#35e06a", "#ffe23d", "#ffffff", "#ff7300"]
+  },
+  "ui": { "menuArmDelay": 0.4, "deniedBlink": 0.5, "deniedCooldown": 1.0 }
+}
