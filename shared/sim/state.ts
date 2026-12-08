@@ -125,10 +125,11 @@ function newEnemy(): Enemy {
   };
 }
 
-export function newPlayer(cls: ClassId): Player {
+/** `maxHp`: the online arena gives its own (config.online.maxHp). */
+export function newPlayer(cls: ClassId, maxHp: number = CFG.player.maxHp): Player {
   return {
     cls,
-    x: 0, z: 0, px: 0, pz: 0, heading: 0, kx: 0, kz: 0, hp: CFG.player.maxHp, hpMax: CFG.player.maxHp,
+    x: 0, z: 0, px: 0, pz: 0, heading: 0, kx: 0, kz: 0, hp: maxHp, hpMax: maxHp,
     stamina: CFG.stamina.max, staminaMax: CFG.stamina.max, sinceSpend: 99, action: 'idle', t: 0, combo: 0, comboT: 0,
     buffered: false, swing: 0, rollX: 0, rollZ: 1, stun: 0, iframes: 0, net: 0, specialCooldown: 0, specialHits: 0, sx: 0, sz: 0,
     invulnerable: false, denied: 0, flash: 0, sinceBlock: 99, parryReady: false, dodged: false, swingHits: 0,

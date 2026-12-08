@@ -67,7 +67,7 @@ export class Replica {
   private clock: number | null = null;
 
   constructor(fighters: readonly Fighter[], readonly slot: number) {
-    this.peers = fighters.map((f) => ({ ...f, p: newPlayer(f.cls), hp: CFG.player.maxHp, alive: true }));
+    this.peers = fighters.map((f) => ({ ...f, p: newPlayer(f.cls, O.maxHp), hp: O.maxHp, alive: true }));
     this.me = this.peers.find((x) => x.slot === slot) ?? null;
   }
 
@@ -118,12 +118,15 @@ export class Replica {
   snapshot(msg: Snapshot, now: number): void {
     const time = msg.k * DT;
     const seen = time - now;
-    // The clock leans on the snapshots that came quickly; the late ones set the delay instead.
-    if (this.clock === null || Math.abs(seen - this.clock) > 0.5) this.clock = seen;
-    else this.clock += (seen - this.clock) * (seen > this.clock ? 0.1 : 0.01);
-    if (this.lastTick >= 0) {
-      if (msg.k > this.lastTick) this.interval = Math.min(2 / O.spectatorHz, (msg.k - this.lastTick) * DT);
-      this.late = Math.max(this.clock - seen, this.late - LATE_FADE * (now - this.lastArrival));
+    // During the betting countdown the match's time stands still: nothing to learn about the link.
+    if (msg.k !== this.lastTick) {
+      // The clock leans on the snapshots that came quickly; the late ones set the delay instead.
+      if (this.clock === null || Math.abs(seen - this.clock) > 0.5) this.clock = seen;
+      else this.clock += (seen - this.clock) * (seen > this.clock ? 0.1 : 0.01);
+      if (this.lastTick >= 0) {
+        if (msg.k > this.lastTick) this.interval = Math.min(2 / O.spectatorHz, (msg.k - this.lastTick) * DT);
+        this.late = Math.max(this.clock - seen, this.late - LATE_FADE * (now - this.lastArrival));
+      }
     }
     this.lastTick = msg.k;
     this.lastArrival = now;

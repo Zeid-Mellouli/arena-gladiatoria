@@ -5,6 +5,7 @@
 // (sim). All of them are built on demand, never per frame; the overlay text is built only while
 // the panel is visible.
 import type * as THREE from 'three';
+import { t } from '../i18n';
 
 declare global {
   interface Window { __errors: string[] }
@@ -89,8 +90,8 @@ export function installErrorCapture(): void {
     window.__errors.push(msg);
     if (panel) { panel.style.display = 'block'; panel.textContent += `${msg}\n`; }
   };
-  addEventListener('error', (e) => push(`Erreur : ${e.message} (${e.filename}:${e.lineno})`));
-  addEventListener('unhandledrejection', (e) => push(`Promesse rejetée : ${String(e.reason)}`));
+  addEventListener('error', (e) => push(t('error.script', { message: `${e.message} (${e.filename}:${e.lineno})` })));
+  addEventListener('unhandledrejection', (e) => push(t('error.promise', { message: String(e.reason) })));
 }
 
 export class DebugOverlay {

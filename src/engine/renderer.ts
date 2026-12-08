@@ -187,11 +187,12 @@ export class Graphics {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Cheapest rendering, one way: no shadow map, no post-processing, 80 % resolution. */
-  setLow(): void {
+  /** Cheapest rendering, one way: no shadow map, no post-processing, 80 % resolution (phones, whose
+   *  pixels are dense, pass their own cap). */
+  setLow(maxPixelRatio = 0.8): void {
     if (this.low) return;
     this.low = true;
-    this.q = { ...QUALITY.low, maxPixelRatio: 0.8 };
+    this.q = { ...QUALITY.low, maxPixelRatio };
     this.sun.castShadow = false;
     this.composer?.dispose();
     this.composer = null;

@@ -14,24 +14,29 @@ import { DEFAULT_PORT, type PackedEvent, type ServerMsg } from '../../shared/net
 import { loadArt, loadBeasts } from '../game/assets';
 import { BeastView } from '../view/beast-view';
 import { BEAST_ID } from '../../shared/sim/arena';
-import type { ClassId } from '../../shared/sim/weapons';
+import { CLASSES, type ClassId } from '../../shared/sim/weapons';
 import type { BeastView as BeastState } from '../../shared/net/protocol';
 import { buildArena } from '../view/arena';
 import { Effects } from '../view/effects';
 import { GladiatorView } from '../view/gladiator-view';
 import { Sound } from '../audio/sound';
-import { t } from '../ui/hud';
+import { pageTitle, useTouchTexts } from '../i18n';
+import { TouchControls } from '../ui/touch';
+import { AutoAim } from '../game/touch';
 import { Connection } from '../net/connection';
 import { Replica } from '../net/replica';
 import { cleanName } from '../../shared/net/protocol';
 import { loadingDone, loadingStarted, orExplain } from '../ui/loading';
-import { loadPerformance } from '../ui/settings';
+import { performanceChoice, tickPerformance } from '../ui/settings';
+import { mobileLayout } from '../ui/mobile';
+import { deviceTier, readDevice, startsLow } from '../engine/device';
 import { OnlineUi, ringOf, type RoomMsg, type View } from './ui';
 import { NameTag } from './tags';
+import { Guide } from '../ui/guide';
 
 installErrorCapture();
 loadingStarted();
-document.title = `${config.title} · ${t('online.title')}`;
+pageTitle('title.name', 'online.title');
 
 const NAME_KEY = 'arena.name';
 const style = getStyle(config.style);
@@ -55,17 +60,18 @@ document.addEventListener('visibilitychange', () => sound.setHidden(document.hid
 
 function lowQuality(): void {
   if (gfx.low) return;
-  gfx.setLow();
+  gfx.setLow(tier === 'mobile' ? config.mobile.pixelRatio : undefined);
   arena.lighten();
 }
-const savedLow = !params.has('quality') && loadPerformance();
-if (savedLow || params.get('quality') === 'low') lowQuality();
-const auto = testMode || params.has('quality') || savedLow ? null : new AutoQuality();
+const tier = deviceTier(readDevice(), config.mobile);
+const startLow = !params.has('quality') && startsLow(tier, performanceChoice(), testMode, config.mobile);
+if (startLow || params.get('quality') === 'low') lowQuality();
+const auto = testMode || params.has('quality') || startLow ? null : new AutoQuality();
 
 let view: View = 'name';
 let room: RoomMsg | null = null;
 let replica: Replica | null = null;
-/** Code of the watched room, '' while not a spectator. */
+/** Id of the watched room, '' while not a spectator. */
 let watching = '';
 /** One's own "leave" is on its way: the 'left' that follows is expected. */
 let leaving = false;
@@ -101,6 +107,8 @@ function dress(r: Replica | null): void {
 function show(next: View): void {
   view = next;
   ui.show(next);
+  // A fight never starts behind the guide.
+  if (next === 'fight' || next === 'result') guide.close(false);
   if (next === 'fight') return;
   if (next !== 'result') {
     replica = null;
@@ -134,7 +142,7 @@ function onMessage(msg: ServerMsg): void {
       room = null;
       leaving = false;
       show('menu');
-      if (closed) ui.error(t('online.closed'));
+      if (closed) ui.error('online.closed');
       connection.send({ t: 'fights' });
       break;
     }
@@ -143,14 +151,26 @@ function onMessage(msg: ServerMsg): void {
       break;
     case 'watching':
       room = null;
-      watching = msg.code;
+      // The watched room went back to its lobby: the ranking stays up until the next fight.
+      if (msg.phase === 'lobby' && view === 'result' && watching === msg.id) break;
+      if (msg.phase === 'lobby') {
+        // Nothing to draw yet: the fight takes this screen's place when it starts.
+        ui.standLobby(msg);
+        if (view !== 'stand') show('stand');
+        watching = msg.id;
+        break;
+      }
+      watching = msg.id;
       replica = new Replica(msg.players, -1);
       eye = standCamera;
       eye.setWide(true);
       dress(replica);
       effects.clear();
-      ui.matchStart(replica, watching);
+      ui.matchStart(replica, msg.host);
       show('fight');
+      break;
+    case 'bets':
+      ui.betting(msg);
       break;
     case 'voted':
       ui.voted(msg.ballot, msg.option);
@@ -180,8 +200,9 @@ function onMessage(msg: ServerMsg): void {
       break;
     case 'error':
       if (msg.code === 'voted') ui.alreadyVoted();
-      if (msg.code === 'notFighting' || msg.code === 'noRoom') connection.send({ t: 'fights' });
-      if (msg.code !== 'resume') ui.error(t(`online.error.${msg.code}`, { n: config.online.minPlayers }));
+      if (msg.code.startsWith('bet') || msg.code === 'tooFast') ui.betRefused();
+      if (msg.code === 'noRoom') connection.send({ t: 'fights' });
+      if (msg.code !== 'resume') ui.error(`online.error.${msg.code}`, { n: config.online.minPlayers });
       break;
     case 'pong':
       break;
@@ -193,21 +214,27 @@ function onMessage(msg: ServerMsg): void {
 const sameOrigin = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const url = params.get('server') ?? (import.meta.env.DEV ? `ws://${location.hostname || 'localhost'}:${DEFAULT_PORT}` : sameOrigin);
 const connection = new Connection(url, onMessage, (state) => ui.link(state));
-let name = localStorage.getItem(NAME_KEY) ?? '';
+// Storage can throw (blocked cookies, sandboxed frame): the name is then simply not kept.
+let name = '';
+try { name = localStorage.getItem(NAME_KEY) ?? ''; } catch { /* not kept */ }
 
+useTouchTexts(tier === 'mobile');
+const guide = new Guide(document.getElementById('hud')!, 'online', tier === 'mobile');
 const ui = new OnlineUi(document.getElementById('hud')!, {
   connect: (n) => {
     // The same cleaning as the server's, so the name kept is the name shown.
     name = n.trim() && cleanName(n);
-    localStorage.setItem(NAME_KEY, name);
+    try { localStorage.setItem(NAME_KEY, name); } catch { /* not kept */ }
     connection.open(name);
   },
-  create: () => connection.send({ t: 'create' }),
-  join: (code) => connection.send({ t: 'join', code: code.trim().toUpperCase() }),
+  create: (hidden) => connection.send({ t: 'create', private: hidden }),
+  join: (code) => connection.send({ t: 'join', code }),
   refresh: () => { connection.send({ t: 'list' }); connection.send({ t: 'fights' }); },
-  watch: (code) => connection.send({ t: 'watch', code }),
+  joinRoom: (id) => connection.send({ t: 'join', id }),
+  watch: (id) => connection.send({ t: 'watch', id }),
   vote: (ballot, option) => connection.send({ t: 'vote', ballot, option }),
   cheer: () => connection.send({ t: 'cheer' }),
+  bet: (slot, amount) => connection.send({ t: 'bet', slot, amount }),
   choose: (cls) => connection.send({ t: 'class', cls }),
   ready: (on) => connection.send({ t: 'ready', ready: on }),
   start: () => connection.send({ t: 'start' }),
@@ -215,8 +242,14 @@ const ui = new OnlineUi(document.getElementById('hud')!, {
   lobby: () => connection.send({ t: 'lobby' }),
   retry: () => connection.open(name),
   performance: (on) => { if (on) lowQuality(); },
+  help: () => guide.open(),
 }, name);
+const touch = tier === 'mobile' ? new TouchControls(document.getElementById('hud')!, input, config.touch, ui.pauseHost) : null;
+const autoAim = new AutoAim(config.touch);
+if (startLow) tickPerformance();
+mobileLayout(gfx, canvas, [camera, standCamera], config.mobile, document.getElementById('hud')!);
 loadingDone();
+guide.firstLaunch();
 
 // The lists of open arenas and running fights stays fresh while one looks at it.
 window.setInterval(() => {
@@ -235,7 +268,16 @@ function readIntent(): void {
   intent.moveX = axis.x;
   intent.moveZ = -axis.y;
   input.ndc(ndc);
-  if (camera.groundPoint(ndc.x, ndc.y, ground)) { intent.aimX = ground.x; intent.aimZ = ground.z; }
+  const me = replica?.me;
+  if (touch && me) {
+    // No cursor under a finger: the nearest rival or the beast is aimed at.
+    autoAim.begin(me.p.x, me.p.z, me.p.heading, intent.moveX, intent.moveZ);
+    for (const other of replica!.peers) if (other !== me && other.alive) autoAim.offer(other.p.x, other.p.z);
+    const foe = replica!.beast;
+    if (foe && foe.action !== 'dead') autoAim.offer(foe.x, foe.z);
+    autoAim.result(ground);
+    intent.aimX = ground.x; intent.aimZ = ground.z;
+  } else if (camera.groundPoint(ndc.x, ndc.y, ground)) { intent.aimX = ground.x; intent.aimZ = ground.z; }
   intent.attack = input.pressed('attack');
   intent.block = input.held('block');
   intent.dodge = input.pressed('dodge');
@@ -371,6 +413,11 @@ function render(alpha: number): void {
     }
     ui.update(replica, connection.ping, now);
   }
+  if (touch) {
+    const me = view === 'fight' ? replica?.me : null;
+    touch.show(!!me?.alive && !ui.paused, !!me && !ui.paused);
+    if (me) touch.special(me.cls, 1 - me.p.specialCooldown / CLASSES[me.cls].special.cooldown);
+  }
   drawBeast(dt);
   if (staged) {
     for (let i = 0; i < staged.views.length; i++) staged.views[i].update(staged.states[i], 0, 0);
@@ -387,7 +434,7 @@ if (testMode) {
   window.online = {
     get state() {
       return {
-        view, link: connection.state, ping: connection.ping, room: room?.code ?? null, you: room?.you ?? -1,
+        view, link: connection.state, ping: connection.ping, room: room?.code ?? null, roomId: room?.id ?? null, you: room?.you ?? -1,
         watching, crowd: replica?.crowd ?? 0, vote: replica?.vote ?? null, beast: replica?.beast ?? null,
         camera: gfx.camera.position.toArray(),
         countdown: replica?.countdown ?? 0, correction: replica?.correction ?? 0,

@@ -24,6 +24,7 @@ Seules les licences qui autorisent l'usage dans un jeu sont acceptées (CC0 de p
 | models/wall.glb (texture incluse) | Studio (art/blender/wall.py, _decor.py) | — (généré par script, aucun téléchargement) | Propriété du projet | — |
 | models/column.glb (texture incluse) | Studio (art/blender/column.py, _decor.py) | — (généré par script, aucun téléchargement) | Propriété du projet | — |
 | ../favicon.svg | Studio | — (écrit à la main) | Propriété du projet | — |
+| guide/*.jpg | Studio (captures du jeu, tools/guide-shots.mjs) | — | Propriété du projet | — |
 
 ## Sons
 Aucun fichier audio : tous les sons (armes, foule, gong, cris des bêtes) sont synthétisés à l'exécution par `src/audio/synth.ts`.

@@ -42,7 +42,7 @@ function measure(profile: NetProfile, seed: number) {
   const [a, b] = duel(net);
   const w = new SimClient(net, 'Watcher');
   run(net, [a, b, w], 1000);
-  w.send({ t: 'watch', code: a.room!.code });
+  w.send({ t: 'watch', id: a.room!.id });
   run(net, [a, b, w], 2000);
   const room = net.lobby.rooms.get(a.room!.code)!;
   // Far apart, clear of the walls.
@@ -105,7 +105,7 @@ describe('vote under latency', () => {
       const [a, b] = duel(net);
       const w = new SimClient(net, 'Watcher');
       run(net, [a, b, w], 1000);
-      w.send({ t: 'watch', code: a.room!.code });
+      w.send({ t: 'watch', id: a.room!.id });
       // For each remaining time shown, click once and see whether the server took it.
       const results: string[] = [];
       let last = 0, clicked = 0;
@@ -230,7 +230,7 @@ describe('reconnection', () => {
     const w = new SimClient(net, 'Watcher');
     const all = [...clients, w];
     run(net, all, 1000);
-    w.send({ t: 'watch', code: clients[0].room!.code });
+    w.send({ t: 'watch', id: clients[0].room!.id });
     run(net, all, 1000);
     w.connection.cut();
     run(net, all, 3000);

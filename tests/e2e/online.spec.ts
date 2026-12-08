@@ -1,7 +1,10 @@
 // Two browsers, one real server (started by playwright.config.ts): create, join by code, fight,
 // reconnect, ranking. The lobby is clicked; the fight is driven by test orders (window.online).
+import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { TestClient } from '../helpers/net-client';
+
+const MAX_HP = (JSON.parse(readFileSync('data/config.json', 'utf8')) as { online: { maxHp: number } }).online.maxHp;
 
 // Pages opened by hand outlive their test and keep drawing: they would starve the next one.
 test.afterEach(async ({ browser }) => {
@@ -11,7 +14,7 @@ test.afterEach(async ({ browser }) => {
 const SERVER = 'ws://localhost:8091';
 
 interface State {
-  view: string; link: string; ping: number; room: string | null; you: number; countdown: number; correction: number;
+  view: string; link: string; ping: number; room: string | null; roomId: string | null; you: number; countdown: number; correction: number;
   peers: { slot: number; name: string; x: number; z: number; hp: number; alive: boolean; action: string }[];
 }
 const state = (page: Page): Promise<State> => page.evaluate(() => window.online!.state as State);
@@ -57,7 +60,7 @@ test('two players join one room, fight and see the ranking @online', async ({ br
   await expect(a.page.locator('[data-id="start"]')).toBeDisabled();
 
   // The open arena shows in the list; join by typing the code (its letters include game keys).
-  await expect(b.page.locator(`[data-id="join-${code}"]`)).toBeVisible();
+  await expect(b.page.locator(`[data-id="join-${(await state(a.page)).roomId}"]`)).toBeVisible();
   await b.page.locator('[data-id="code"]').pressSequentially(code.toLowerCase());
   await b.page.locator('[data-id="join"]').click();
   await b.page.locator('[data-id="class-spear"]').click();
@@ -69,6 +72,8 @@ test('two players join one room, fight and see the ranking @online', async ({ br
   for (const p of [a.page, b.page]) await expect.poll(async () => (await state(p)).view).toBe('fight');
   await expect.poll(async () => (await state(a.page)).countdown, { timeout: 30_000 }).toBe(0);
   await expect(a.page.locator('[data-id="alive"]')).toContainText('2');
+  // The five-minute clock has just started to run down.
+  await expect(a.page.locator('[data-id="alive"]')).toContainText(/Temps : (5:00|4:[45]\d)/);
   await expect(a.page.locator('[data-id="ping"]')).toContainText(/\d+ ms/, { timeout: 15_000 });
 
   // Own moves show on both screens.
@@ -84,8 +89,11 @@ test('two players join one room, fight and see the ranking @online', async ({ br
   await expect.poll(async () => (await state(b.page)).view).toBe('fight');
   await expect.poll(async () => (await state(b.page)).you).toBe(1);
 
+  // Everybody enters with the online health, shown by both bars.
+  expect((await state(a.page)).peers.map((p) => p.hp)).toEqual([MAX_HP, MAX_HP]);
+  await expect(a.page.locator('[data-id="fighters"] .fighter small')).toHaveText([String(MAX_HP), String(MAX_HP)]);
   await attack(a.page);
-  await expect.poll(async () => (await state(a.page)).peers[1]?.hp ?? 100, { timeout: 60_000 }).toBeLessThan(100);
+  await expect.poll(async () => (await state(a.page)).peers[1]?.hp ?? MAX_HP, { timeout: 60_000 }).toBeLessThan(MAX_HP);
   await a.page.screenshot({ path: 'docs/screenshots/online/fight.png' });
   for (const p of [a.page, b.page]) await expect.poll(async () => (await state(p)).view, { timeout: 150_000 }).toBe('result');
   for (const p of [a.page, b.page]) {

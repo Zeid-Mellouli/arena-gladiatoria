@@ -13,6 +13,8 @@ export const MAX_MESSAGE_BYTES = 512;
 export const CODE_LENGTH = 5;
 /** No I nor O: they read like 1 and 0. */
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+/** A room's public name in lists (8 hex digits): never the join code, which only its players get. */
+export const ROOM_ID = /^[0-9a-f]{8}$/;
 export const NAME_LENGTH = 16;
 
 /** One step of a player's orders. `s` numbers them. */
@@ -24,18 +26,24 @@ export interface InputMsg {
 
 export type ClientMsg =
   | { t: 'hello'; name: string; token: string }
-  | { t: 'list' } | { t: 'create' } | { t: 'join'; code: string } | { t: 'leave' }
+  | { t: 'list' } | { t: 'create'; private?: boolean } | { t: 'leave' }
+  // By code: any room. By id: a public one only.
+  | { t: 'join'; code: string } | { t: 'join'; id: string }
   | { t: 'class'; cls: ClassId } | { t: 'ready'; ready: boolean } | { t: 'start' } | { t: 'lobby' }
   | InputMsg
-  // Spectators; eliminated players may vote and cheer too.
-  | { t: 'fights' } | { t: 'watch'; code: string }
+  // Spectators (any room, any phase, no code); eliminated players may vote and cheer too.
+  | { t: 'fights' } | { t: 'watch'; id: string }
   | { t: 'vote'; ballot: number; option: VoteOption } | { t: 'cheer' }
+  // Virtual tokens on the watched fight: spectators only.
+  | { t: 'bet'; slot: number; amount: number }
   | { t: 'ping'; n: number };
 
 export type RoomPhase = 'lobby' | 'fight' | 'result';
 export interface MemberInfo { slot: number; name: string; cls: ClassId; ready: boolean; connected: boolean }
-export interface OpenRoom { code: string; host: string; players: number }
-export interface RunningFight { code: string; host: string; alive: number; spectators: number }
+/** A room a player may enter; a private one asks for its code. */
+export interface OpenRoom { id: string; host: string; players: number; private: boolean }
+/** A room as the stands list it. `alive`: gladiators standing, 0 outside a fight. */
+export interface WatchRoom { id: string; host: string; phase: RoomPhase; private: boolean; players: number; alive: number; spectators: number }
 /** The beast on the sand. `telegraph`: the red ring of the coming blow, progress 0 to 1. */
 export interface BeastView {
   kind: BeastKind; gate: number; x: number; z: number; heading: number; hp: number; hpMax: number;
@@ -47,6 +55,9 @@ export interface BallotView {
   id: number; open: boolean; left: number; options: VoteOption[]; tally: number[];
   last: { id: number; choice: VoteOption | null } | null;
 }
+/** How a settled bet ended. `payout`: tokens credited (stake x odds, the stake back, or 0), within the cap. */
+export interface BetOutcome { outcome: 'won' | 'lost' | 'refund'; slot: number; amount: number; payout: number }
+export interface BetRank { name: string; tokens: number; you: boolean }
 export interface Fighter { slot: number; name: string; cls: ClassId }
 export interface Rank extends Fighter { place: number; kills: number; dealt: number }
 
@@ -55,20 +66,31 @@ export type PackedPeer = [number, number, number, number, number, PlayerAction, 
 export type PackedEvent = [ArenaEventType, number, number, number, number, number]; // type, who, by, x, z, value
 
 export type ErrorCode = 'version' | 'noRoom' | 'full' | 'started' | 'notHost' | 'notReady' | 'tooFew' | 'busy' | 'resume' | 'idle'
-  | 'notFighting' | 'noVote' | 'voted' | 'alive' | 'tooFast';
+  | 'private' | 'tooManyTries' | 'noVote' | 'voted' | 'alive' | 'tooFast'
+  | 'betClosed' | 'betPlayer' | 'betPlaced' | 'betSlot' | 'betAmount';
 
 export type ServerMsg =
   | { t: 'welcome'; token: string; v: number; resumed: boolean }
   | { t: 'rooms'; rooms: OpenRoom[] }
-  | { t: 'room'; code: string; you: number; host: number; phase: RoomPhase; players: MemberInfo[] }
+  /** To the seated players only: `code` is the room's secret. */
+  | { t: 'room'; id: string; code: string; private: boolean; you: number; host: number; phase: RoomPhase; players: MemberInfo[] }
   | { t: 'left' }
   | { t: 'start'; players: Fighter[] }
   /** `debt`: steps the server has walked beyond `ack`, on held orders, while waiting for late ones. */
   | { t: 'snap'; k: number; cd: number; ack: number; debt?: number; you: unknown[] | null; ps: PackedPeer[]; ev: PackedEvent[]; beast: BeastView | null; crowd: number; vote: BallotView }
   | { t: 'result'; ranking: Rank[] }
-  | { t: 'fights'; fights: RunningFight[] }
-  /** Sent on watching, on coming back, and when the watched room starts another fight. */
-  | { t: 'watching'; code: string; players: Fighter[] }
+  | { t: 'fights'; fights: WatchRoom[] }
+  /** Sent on watching, on coming back, on each change of a watched lobby, and when a fight starts. */
+  | { t: 'watching'; id: string; host: string; private: boolean; phase: RoomPhase; players: Fighter[] }
+  /**
+   * To each spectator of a room: on watching, at the start, each second while bets are open, when
+   * they close, after one's own bet and at the settlement. `left`: seconds the window stays open.
+   * `max`: the largest stake allowed now (below `min`: none). `result`: one's bet on the last fight.
+   */
+  | {
+    t: 'bets'; balance: number; open: boolean; left: number; odds: number; min: number; max: number;
+    bet: { slot: number; amount: number } | null; result: BetOutcome | null; top: BetRank[];
+  }
   /** The vote has been counted. */
   | { t: 'voted'; ballot: number; option: VoteOption }
   | { t: 'error'; code: ErrorCode }
@@ -104,6 +126,8 @@ const num = (v: unknown, limit: number): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : null;
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max ? v : null);
 
+const roomId = (v: unknown): string | null => (typeof v === 'string' && ROOM_ID.test(v) ? v : null);
+
 /** null: not a message the server understands. */
 export function parseClient(raw: string): ClientMsg | null {
   if (raw.length > MAX_MESSAGE_BYTES) return null;
@@ -116,15 +140,33 @@ export function parseClient(raw: string): ClientMsg | null {
       const name = str(m.name, 64), token = str(m.token, 64);
       return m.v === PROTOCOL && name !== null && token !== null ? { t: 'hello', name: cleanName(name), token } : null;
     }
-    case 'list': case 'create': case 'leave': case 'start': case 'lobby': case 'fights': case 'cheer':
+    case 'list': case 'leave': case 'start': case 'lobby': case 'fights': case 'cheer':
       return { t: m.t };
-    case 'join': case 'watch': {
+    case 'create':
+      // Anything but a boolean is refused: a room meant to be private must never open as public.
+      if (m.private !== undefined && typeof m.private !== 'boolean') return null;
+      return { t: 'create', private: m.private === true };
+    case 'join': {
+      if (m.code === undefined) {
+        const id = roomId(m.id);
+        return id ? { t: 'join', id } : null;
+      }
       const code = str(m.code, CODE_LENGTH)?.toUpperCase();
-      return code && code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c)) ? { t: m.t, code } : null;
+      return code && code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c)) ? { t: 'join', code } : null;
+    }
+    case 'watch': {
+      const id = roomId(m.id);
+      return id ? { t: 'watch', id } : null;
     }
     case 'vote': {
       const ballot = num(m.ballot, 1e9), option = str(m.option, 16);
       return ballot !== null && Number.isInteger(ballot) && option !== null && isVoteOption(option) ? { t: 'vote', ballot, option } : null;
+    }
+    case 'bet': {
+      // Whole numbers only, as sent: nothing is rounded or clamped into a stake.
+      const { slot, amount } = m;
+      if (typeof slot !== 'number' || typeof amount !== 'number' || !Number.isSafeInteger(slot) || !Number.isSafeInteger(amount)) return null;
+      return { t: 'bet', slot, amount };
     }
     case 'class': {
       const cls = str(m.cls, 32);

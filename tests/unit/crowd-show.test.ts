@@ -123,10 +123,10 @@ describe('beast', () => {
     const [v, other] = m.list;
     loose(m, kind, 3.5, 0);
     until(m, () => m.beast!.action === 'windup');
-    expect(v.p.hp).toBe(100);
-    const warned = until(m, () => v.p.hp < 100);
+    expect(v.p.hp).toBe(CFG.online.maxHp);
+    const warned = until(m, () => v.p.hp < CFG.online.maxHp);
     expect(warned * DT).toBeGreaterThanOrEqual(beastWindup(kind) - DT);
-    expect(v.p.hp).toBe(100 - beastStats(kind).damage);
+    expect(v.p.hp).toBe(CFG.online.maxHp - beastStats(kind).damage);
     expect(m.events.find((e) => e.type === 'hurt')!.by).toBe(BEAST_ID);
     v.p.hp = 1;
     until(m, () => !v.alive);
@@ -184,20 +184,20 @@ describe('server: limits', () => {
     };
     const a = join(), b = join(), w = join();
     lobby.handle(a.s, { t: 'create' });
-    const code = a.s.room!.code;
+    const code = a.s.room!.code, arena = a.s.room!.id;
     lobby.handle(b.s, { t: 'join', code });
     lobby.handle(b.s, { t: 'ready', ready: true });
     lobby.handle(a.s, { t: 'start' });
     const ticks = (n: number) => { for (let i = 0; i < n; i++) lobby.tick(); };
     const say = (s: Session, ...msgs: ClientMsg[]) => msgs.forEach((m) => lobby.handle(s, m));
-    return { lobby, a, b, w, code, join, ticks, say };
+    return { lobby, a, b, w, arena, join, ticks, say };
   }
   const errors = (box: ServerMsg[]) => box.flatMap((m) => (m.t === 'error' ? [m.code] : []));
   const OPEN = (CFG.online.countdown + 1) * 60 + 2;
 
   it('limits the rate of votes and cheers, and keeps the living out', () => {
     const t = table();
-    t.say(t.w.s, { t: 'watch', code: t.code });
+    t.say(t.w.s, { t: 'watch', id: t.arena });
     t.ticks(OPEN);
     const match = t.a.s.room!.match!;
     const id = match.ballot.id;
@@ -216,7 +216,7 @@ describe('server: limits', () => {
 
   it('gives no second vote to a reconnection, a second hello or a leave and return', () => {
     const t = table();
-    t.say(t.w.s, { t: 'watch', code: t.code });
+    t.say(t.w.s, { t: 'watch', id: t.arena });
     t.ticks(OPEN);
     const match = t.a.s.room!.match!;
     const vote: ClientMsg = { t: 'vote', ballot: match.ballot.id, option: 'lion' };
@@ -231,7 +231,7 @@ describe('server: limits', () => {
     t.say(back.s, { t: 'leave' });
     t.lobby.drop(back.s, back.link);
     const again = t.join(token);
-    t.say(again.s, { t: 'watch', code: t.code });
+    t.say(again.s, { t: 'watch', id: t.arena });
     t.ticks(40);
     t.say(again.s, vote);
     expect(errors(again.box)).toEqual(['voted']);
@@ -241,12 +241,12 @@ describe('server: limits', () => {
 
   it('holds a limited number of spectators, and ignores their orders', () => {
     const t = table();
-    for (let i = 0; i < CFG.online.maxSpectators; i++) t.say(t.join().s, { t: 'watch', code: t.code });
+    for (let i = 0; i < CFG.online.maxSpectators; i++) t.say(t.join().s, { t: 'watch', id: t.arena });
     const late = t.join();
-    t.say(late.s, { t: 'watch', code: t.code });
+    t.say(late.s, { t: 'watch', id: t.arena });
     expect(errors(late.box)).toEqual(['full']);
     t.say(late.s, { t: 'fights' });
-    expect(late.box.at(-1)).toEqual({ t: 'fights', fights: [{ code: t.code, host: 'x', alive: 2, spectators: CFG.online.maxSpectators }] });
+    expect(late.box.at(-1)).toEqual({ t: 'fights', fights: [{ id: t.arena, host: 'x', phase: 'fight', private: false, players: 2, alive: 2, spectators: CFG.online.maxSpectators }] });
     const room = t.a.s.room!;
     const [first] = room.watchers;
     t.ticks(OPEN);
@@ -275,7 +275,7 @@ describe('server and scripted clients: 2 gladiators, 3 spectators', () => {
     await start({ votePeriod: 2, voteOpen: 1 });
     const a = await client('Ana'), b = await client('Bo');
     a.send({ t: 'create' });
-    const code = (await a.wait('room')).code;
+    const { code, id } = await a.wait('room');
     b.send({ t: 'join', code });
     await b.wait('room');
     b.send({ t: 'ready', ready: true });
@@ -285,9 +285,9 @@ describe('server and scripted clients: 2 gladiators, 3 spectators', () => {
 
     const stands = [await client('S1'), await client('S2'), await client('S3')];
     stands[0].send({ t: 'fights' });
-    expect((await stands[0].wait('fights')).fights).toEqual([{ code, host: 'Ana', alive: 2, spectators: 0 }]);
+    expect((await stands[0].wait('fights')).fights).toEqual([{ id, host: 'Ana', phase: 'fight', private: false, players: 2, alive: 2, spectators: 0 }]);
     for (const s of stands) {
-      s.send({ t: 'watch', code });
+      s.send({ t: 'watch', id });
       expect((await s.wait('watching')).players.map((p) => p.name)).toEqual(['Ana', 'Bo']);
     }
     const everyone = [a, b, ...stands];

@@ -73,7 +73,7 @@ export function newMatch(seed: number, entries: readonly Entry[], vote: Partial<
   }
   const turn = rngFloat(rng) * Math.PI * 2;
   const list = [...entries].sort((a, b) => a.slot - b.slot).map((e, k): Gladiator => {
-    const p = newPlayer(e.cls);
+    const p = newPlayer(e.cls, O.maxHp);
     const a = turn + (places[k] / n) * Math.PI * 2;
     p.x = Math.cos(a) * O.spawnHalfX;
     p.z = Math.sin(a) * O.spawnHalfZ;

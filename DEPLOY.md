@@ -2,6 +2,34 @@
 
 Pages officielles lues le **2026-12-04**. « non vérifié » : je n'ai pas pu le confirmer sur une page officielle. Rien n'a été créé, publié ni dépensé. Les offres changent : relis les pages citées avant de t'inscrire.
 
+## Réglages réellement lus par le code (vérifié le 2026-12-08)
+Un seul service : `npm run build:prod` puis `npm start` sert le client (`dist/`), `/health` et le WebSocket (`/ws` ou `/`) sur le même port. Aucune base de données, aucun secret, aucun fichier `.env` lu : tout vient des variables d'environnement (`server/config.ts`).
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | 8080 | Port d'écoute |
+| `HOST` | `0.0.0.0` avec `npm start`, sinon `127.0.0.1` | Adresse d'écoute |
+| `STATIC_DIR` | `dist/` avec `npm start` | Client construit |
+| `ALLOWED_ORIGINS` | vide (toutes) | Origines autorisées à ouvrir le WebSocket, séparées par des virgules |
+| `TRUST_PROXY` | 0 (0 à 5) | Proxys devant le serveur ; l'adresse du joueur est alors lue dans `X-Forwarded-For` |
+| `MAX_ROOMS` | 10 | Salles |
+| `MAX_CONNECTIONS` / `MAX_CONNECTIONS_PER_IP` | 150 / 20 | Connexions |
+| `MAX_SPECTATORS` | 50 | Spectateurs par arène |
+| `MAX_MESSAGE_BYTES` | 512 (256 à 512) | Taille d'un message |
+| `ROOM_IDLE_SECONDS` | 600 | Fermeture d'une salle inactive |
+| `METRICS_SECONDS` | absent | Ligne `[metrics]` périodique |
+
+`SEED`, `VOTE_PERIOD`, `VOTE_OPEN`, `BET_COUNTDOWN`, `BET_OPEN`, `BET_START`, `BET_REFILL`, `BET_CAP` et `BET_MAX` servent aux tests : **ne les règle pas en ligne**.
+
+- **Réglages de jeu** (`data/config.json`, section `online`) : intégrés au client et au serveur à la construction ; après modification, refais `npm run build:prod` et redéploie. Salles privées : `codeTries` (5 codes faux par session, 20 par adresse, par 60 s). Paris : `bet` (100 points au départ, 50 rendus à zéro, plafond 1000, mise 1 à 500).
+- **Vie en ligne** : 200 points (`maxHp`) ; le solo garde `player.maxHp` (100). Rythme mesurable : `MEASURE=1 npx vitest run measure-balance` (bots de test, environ 1 min 30).
+- **Durée d'un combat** : 5 minutes au plus (`matchSeconds`, 300 s), avec un vote de bête par minute (4 par combat allé au bout). Redémarrer le serveur ferme les salles en cours.
+- **Client** : aucune variable de construction. En production il se connecte à `/ws` sur l'adresse de la page (`wss` si `https`). `?server=wss://…` impose un autre serveur ; `?quality=low` force le mode performance.
+- **Client hébergé à part** (site statique, itch.io) : le solo fonctionne avec le contenu de `dist/` (chemins relatifs). L'en ligne n'y trouve le serveur qu'avec `?server=wss://TON-SERVEUR/ws` dans l'adresse, et `ALLOWED_ORIGINS` doit contenir l'origine du site. Une adresse fixée à la construction demanderait du code (non fait). Le plus simple reste le service unique.
+- **Adresse des joueurs derrière un proxy** : si elle est la même pour tous, la limite de connexions et la limite de codes faux sont partagées (20 erreurs en une minute, tous joueurs confondus, bloquent la saisie d'un code pour tout le monde). Le serveur ne lit que `X-Forwarded-For`.
+- **Données** : salles, points et paris en mémoire seulement, perdus au redémarrage ; pas de compte. Le navigateur garde langue, pseudo, réglages, guide déjà vu et jeton de reprise.
+- **Paris** : points virtuels sans valeur réelle, aucun argent, aucun gain échangeable. N'y ajoute ni achat ni récompense.
+
 ## Verdict
 - **Recommandé : Railway, offre Free.** 0,5 Go de RAM, jusqu'à 1 vCPU, 5 $ d'usage offerts par mois (dont la bande passante, à 0,05 $/Go : 100 Go au maximum si rien d'autre n'est consommé), sans carte. Envoi direct depuis ton PC : GitHub n'est pas obligatoire.
 - **Solution de repli : ton PC + Cloudflare Quick Tunnel.** Ni compte ni carte.
@@ -27,6 +55,8 @@ Conditions d'usage à connaître :
 - Texte intégral des conditions de Render, Fly.io, Koyeb et Oracle : non vérifié.
 
 ## Ce que consomme le jeu (test de charge du 2026-12-04)
+Mesure antérieure aux salles privées, aux paris et au guide : non refaite depuis.
+
 **Mesuré sur ce PC seulement** (i7-8750H, Windows 11, Node 24 ; serveur et clients simulés sur la même machine, sans TLS ni réseau réel). Rien n'a été mesuré chez un hébergeur. À refaire : `npm run load` (options en tête de `tools/load.mjs`). Clients : 5 joueurs par salle, 60 ordres/s, combats relancés, spectateurs qui votent et acclament, votes toutes les 8 s pour avoir souvent des bêtes. CPU en % d'un cœur de ce PC.
 
 | Charge (salles + spectateurs) | CPU moyen (pire 5 s) | RSS max / tas max | Envoi total | Tick moyen / p95 / p99 / max (ms) | Retard de tick p95 / p99 / max (ms) |
@@ -110,7 +140,8 @@ Pour mettre à jour le jeu : supprime le contenu de `arena-deploy` sauf un éven
 
 ### Vérifier que ça marche
 - `https://TON-ADRESSE/health` répond `{"status":"ok",…,"maxRooms":5,…}`.
-- `https://TON-ADRESSE/online.html` : ouvre 2 fenêtres, crée un salon dans l'une, rejoins-le avec le code dans l'autre, lance un combat. Ouvre une 3e fenêtre en spectateur.
+- `https://TON-ADRESSE/online.html` : ouvre 2 fenêtres, crée une salle **privée** dans l'une, essaie un mauvais code puis le bon dans l'autre. Ouvre une 3e fenêtre en spectateur (sans code), lance le combat et parie dès l'ouverture. Change FR/EN.
+- Sur un téléphone, en portrait et en paysage : guide, joystick et boutons (jamais essayé sur un vrai appareil).
 - Essaie depuis un autre réseau (téléphone en 4G) et juge la latence.
 - Journaux du service : les lignes `[ws] #… open ip=…` doivent montrer des adresses différentes pour des réseaux différents. Si elles sont toutes identiques, la limite par adresse est partagée : Railway documente `X-Real-IP` [4], alors que le serveur lit `X-Forwarded-For` (présence non vérifiée). C'est pourquoi la limite par adresse est fixée à 60.
 - Surveille la consommation dans la page d'usage du compte.

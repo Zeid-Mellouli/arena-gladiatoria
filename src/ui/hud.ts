@@ -1,18 +1,16 @@
 // HUD and menus in HTML. update() touches the DOM only when a value changes.
-import text from '../../data/text/fr.json';
+import { applyTexts, onLang, say, t } from '../i18n';
+import { languageSwitch } from './lang';
 import { CFG, WAVES } from '../../shared/sim/data';
 import { CLASSES, CLASS_IDS } from '../../shared/sim/weapons';
 import { aliveCount, queuedCount, type World } from '../../shared/sim/state';
 import { performanceBox } from './settings';
+import { helpButton } from './guide';
 import { CHANNELS, type Channel, type Volumes } from '../audio/volumes';
 
-type Key = keyof typeof text;
-
-export function t(key: string, vars: Record<string, string | number> = {}): string {
-  let s: string = text[key as Key] ?? key;
-  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
-  return s;
-}
+/** Attributes of an element whose text follows the language (filled by applyTexts). */
+const tx = (key: string, vars?: Record<string, string | number>): string =>
+  `data-i18n="${key}"${vars ? ` data-i18n-vars='${JSON.stringify(vars)}'` : ''}`;
 
 export interface HudActions {
   start(): void;
@@ -24,6 +22,7 @@ export interface HudActions {
   volume(channel: Channel, value: number): void;
   preview(channel: Channel): void;
   performance(on: boolean): void;
+  help(): void;
 }
 
 /** Keys a focused slider uses itself: the game must not see (nor cancel) them. */
@@ -66,68 +65,76 @@ export class Hud {
 
   constructor(root: HTMLElement, private readonly actions: HudActions, volumes: Volumes) {
     this.root = root;
-    const controls = ['move', 'aim', 'attack', 'block', 'dodge', 'special', 'pause', 'mute'].map((k) => `<p><small>${t(`controls.${k}`)}</small></p>`).join('');
-    const percent = (v: number): string => t('volume.value', { n: Math.round(v * 100) });
-    const sliders = `<div class="volumes" role="group" aria-label="${t('volume.title')}">${CHANNELS.map((c) =>
-      `<span>${t(`volume.${c}`)}</span><input type="range" min="0" max="100" step="5" value="${Math.round(volumes[c] * 100)}" data-volume="${c}" aria-label="${t(`volume.${c}`)}"><small data-out="${c}">${percent(volumes[c])}</small>`).join('')}</div>`;
+    const controls = ['move', 'aim', 'attack', 'block', 'dodge', 'special', 'pause', 'mute'].map((k) => `<p><small ${tx(`controls.${k}`)}></small></p>`).join('');
+    const percent = (v: number): { n: number } => ({ n: Math.round(v * 100) });
+    const sliders = `<div class="volumes" role="group" data-i18n-label="volume.title">${CHANNELS.map((c) =>
+      `<span ${tx(`volume.${c}`)}></span><input type="range" min="0" max="100" step="5" value="${Math.round(volumes[c] * 100)}" data-volume="${c}" data-i18n-label="volume.${c}"><small data-out="${c}" ${tx('volume.value', percent(volumes[c]))}></small>`).join('')}</div>`;
     root.innerHTML = `<style>${CSS}</style>
     <div data-id="play">
-      <div class="box" style="left:20px;bottom:20px">
-        <div>${t('hud.hp')}</div>
+      <div class="box vitals" style="left:20px;bottom:20px">
+        <div ${tx('hud.hp')}></div>
         <div class="bar"><div class="fill" data-id="hp" style="background:#c0392b"></div><span data-id="hpText"></span></div>
-        <div class="bar" data-id="stBar"><div class="fill" data-id="st" style="background:#3f9a5a"></div><span>${t('hud.stamina')}</span></div>
+        <div class="bar" data-id="stBar"><div class="fill" data-id="st" style="background:#3f9a5a"></div><span ${tx('hud.stamina')}></span></div>
       </div>
-      <div class="box" style="left:50%;transform:translateX(-50%);bottom:26px;text-align:center;text-shadow:0 1px 4px #000">
-        <div class="special" data-id="special">${t('hud.specialKey')}</div><small data-id="specialName"></small>
+      <div class="box ability" style="left:50%;transform:translateX(-50%);bottom:26px;text-align:center;text-shadow:0 1px 4px #000">
+        <div class="special" data-id="special" ${tx('hud.specialKey')}></div><small data-id="specialName"></small>
       </div>
-      <div class="box" style="left:20px;top:12px;font-size:20px;text-shadow:0 1px 4px #000" data-id="wave"></div>
-      <div class="box backing" style="right:12px;top:8px;text-align:right">
+      <div class="box wave" style="left:20px;top:12px;font-size:20px;text-shadow:0 1px 4px #000" data-id="wave"></div>
+      <div class="box backing tally" style="right:12px;top:8px;text-align:right">
         <div style="font-size:20px" data-id="score"></div>
-        <div style="margin-top:6px">${t('hud.crowd')} <b data-id="favor" style="color:#ffcc33;display:none">${t('hud.favor')}</b></div>
+        <div style="margin-top:6px"><span ${tx('hud.crowd')}></span> <b data-id="favor" style="color:#ffcc33;display:none" ${tx('hud.favor')}></b></div>
         <div class="bar" data-id="crowdBar" style="width:320px"><div class="fill" data-id="crowd" style="background:#e0b040"></div></div>
         <div style="margin-top:6px"><small data-id="left"></small></div>
       </div>
-      <div class="box" style="right:20px;bottom:20px;width:420px;text-align:center;display:none" data-id="boss">
-        <div>${t('boss.name')}</div>
+      <div class="box boss" style="right:20px;bottom:20px;width:420px;text-align:center;display:none" data-id="boss">
+        <div ${tx('boss.name')}></div>
         <div class="bar" style="width:420px"><div class="fill" data-id="bossHp" style="background:#8e44ad"></div><i class="notch" style="left:${CFG.boss.phase2At * 100}%"></i></div>
       </div>
       <div class="banner" data-id="banner"></div>
-      <div class="box" style="left:0;right:0;bottom:6px;text-align:center"><small data-id="sound"></small></div>
+      <div class="box sound" style="left:0;right:0;bottom:6px;text-align:center"><small data-id="sound"></small></div>
     </div>
     <div class="screen" data-id="title">
-      <h1>${t('title.name')}</h1><p>${t('title.tagline')}</p>
-      <button data-act="start">${t('title.start')}</button><p><small>${t('title.startHint')}</small></p>
-      <button data-act="online">${t('title.online')}</button>
+      <h1 ${tx('title.name')}></h1><p ${tx('title.tagline')}></p>
+      <button data-act="start" ${tx('title.start')}></button><p><small ${tx('title.startHint')}></small></p>
+      <button data-act="online" ${tx('title.online')}></button>
       ${sliders}
-      <div style="margin-top:4px">${controls}</div>
+      <div class="controls" style="margin-top:4px">${controls}</div>
     </div>
     <div class="screen" data-id="select">
-      <h1 style="font-size:32px">${t('select.title')}</h1>
-      <div class="classes">${CLASS_IDS.map((id, i) => `<button data-class="${i}" aria-pressed="false"><i style="border-color:${CLASSES[id].ring}"></i><span>${i + 1}. ${t(`class.${id}.name`)}</span>${['desc', 'attack', 'block', 'special'].map((k) => `<small>${t(`class.${id}.${k}`)}</small>`).join('')}</button>`).join('')}</div>
-      <p><small>${t('select.hint', { n: CLASS_IDS.length })}</small></p>
+      <h1 style="font-size:32px" ${tx('select.title')}></h1>
+      <div class="classes">${CLASS_IDS.map((id, i) => `<button data-class="${i}" aria-pressed="false"><i style="border-color:${CLASSES[id].ring}"></i><span>${i + 1}. <span ${tx(`class.${id}.name`)}></span></span>${['desc', 'attack', 'block', 'special'].map((k) => `<small ${tx(`class.${id}.${k}`)}></small>`).join('')}</button>`).join('')}</div>
+      <p><small ${tx('select.hint', { n: CLASS_IDS.length })}></small></p>
     </div>
     <div class="screen" data-id="upgrade">
-      <h1 style="font-size:32px">${t('upgrade.choose')}</h1>
+      <h1 style="font-size:32px" ${tx('upgrade.choose')}></h1>
       <p data-id="heal"></p>
-      <div class="cards" data-id="cards"></div><p><small>${t('upgrade.hint')}</small></p>
+      <div class="cards" data-id="cards"></div><p><small ${tx('upgrade.hint')}></small></p>
     </div>
     <div class="screen" data-id="pause">
-      <h1>${t('pause.title')}</h1>
-      <button data-act="resume">${t('pause.resume')}</button>
-      <button data-act="restart">${t('pause.restart')}</button>
-      <button data-act="toTitle">${t('pause.quit')}</button>
-      <p><small>${t('pause.resumeHint')}</small></p>
+      <div class="titled"><h1 ${tx('pause.title')}></h1></div>
+      <button data-act="resume" ${tx('pause.resume')}></button>
+      <button data-act="restart" ${tx('pause.restart')}></button>
+      <button data-act="toTitle" ${tx('pause.quit')}></button>
+      <p><small ${tx('pause.resumeHint')}></small></p>
       ${sliders}
-      <div>${controls}</div>
+      <div class="controls">${controls}</div>
     </div>
     <div class="screen end" data-id="end"><div class="panel" data-id="endPanel">
       <h1 data-id="endTitle"></h1><p data-id="endSub"></p><p data-id="endScore"></p><p data-id="endWave"></p><p data-id="endStats"></p>
-      <button data-act="restart">${t('end.replay')}</button>
-      <button data-act="toTitle">${t('end.toTitle')}</button>
-      <p><small>${t('end.replayHint')}</small></p>
+      <button data-act="restart" ${tx('end.replay')}></button>
+      <button data-act="toTitle" ${tx('end.toTitle')}></button>
+      <p><small ${tx('end.replayHint')}></small></p>
     </div></div>`;
     // Under the sliders of the title and pause screens.
-    for (const group of root.querySelectorAll('.volumes')) group.after(performanceBox(t('settings.performance'), (on) => this.actions.performance(on)));
+    for (const group of root.querySelectorAll('.volumes')) group.after(performanceBox((on) => this.actions.performance(on)));
+    // "?" beside the language on the title, beside the heading on the pause screen.
+    const langs = languageSwitch();
+    langs.prepend(helpButton(() => this.actions.help()));
+    root.querySelector('[data-id="title"]')!.append(langs);
+    root.querySelector('.titled')!.append(helpButton(() => this.actions.help()));
+    applyTexts(root);
+    // Static texts are rewritten here; the others at the next update(), the cache being empty.
+    onLang(() => { applyTexts(root); this.cache.clear(); });
     root.querySelectorAll<HTMLElement>('[data-id]').forEach((el) => this.els.set(el.dataset.id!, el));
     // The same three sliders exist on the title and pause screens: keep both in step.
     const inputs = root.querySelectorAll<HTMLInputElement>('input[data-volume]');
@@ -136,7 +143,7 @@ export class Hud {
       input.addEventListener('input', () => {
         const v = Number(input.value) / 100;
         for (const other of inputs) if (other.dataset.volume === channel) other.value = input.value;
-        for (const out of root.querySelectorAll(`[data-out="${channel}"]`)) out.textContent = percent(v);
+        for (const out of root.querySelectorAll(`[data-out="${channel}"]`)) say(out as HTMLElement, 'volume.value', percent(v));
         this.actions.volume(channel, v);
       });
       input.addEventListener('change', () => this.actions.preview(channel));

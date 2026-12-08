@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { blow, eliminate, newMatch, ranking, stepMatch, type Match } from '../../shared/sim/arena';
 import { CFG } from '../../shared/sim/data';
-import { newIntent, type Intent } from '../../shared/sim/state';
+import { newIntent, newWorld, type Intent } from '../../shared/sim/state';
 import { CLASS_IDS } from '../../shared/sim/weapons';
 
 const DT = 1 / 60;
+const HP = CFG.online.maxHp;
 const five = () => CLASS_IDS.map((cls, slot) => ({ slot, cls }));
 
 /** A duel, countdown over, the two face to face. */
@@ -31,6 +32,14 @@ describe('free-for-all arena', () => {
     for (const a of m.list) for (const b of m.list) if (a !== b) expect(Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z)).toBeGreaterThan(4);
   });
 
+  it('gives the online health of the config, and leaves the solo one alone', () => {
+    expect(CFG.online.maxHp).toBe(200);
+    for (const g of newMatch(1, five()).list) expect([g.p.hp, g.p.hpMax]).toEqual([HP, HP]);
+    expect(CFG.player.maxHp).toBe(100);
+    const solo = newWorld(1).player;
+    expect([solo.hp, solo.hpMax]).toEqual([100, 100]);
+  });
+
   it('nobody moves during the countdown', () => {
     const m = newMatch(1, five());
     const x = m.list[0].p.x;
@@ -42,8 +51,8 @@ describe('free-for-all arena', () => {
     const m = duel();
     stepMatch(m, [orders(1.4, { attack: true }), orders(0)], DT);
     run(m, 20, orders(1.4), orders(0));
-    expect(m.list[1].p.hp).toBe(100 - CFG.classes.sword.weapon.hits[0].damage);
-    expect(m.list[0].p.hp).toBe(100);
+    expect(m.list[1].p.hp).toBe(HP - CFG.classes.sword.weapon.hits[0].damage);
+    expect(m.list[0].p.hp).toBe(HP);
   });
 
   it('a raised guard takes the blow in stamina; a fresh one parries and staggers', () => {
@@ -51,7 +60,7 @@ describe('free-for-all arena', () => {
     const [a, b] = m.list;
     run(m, 30, orders(1.4), orders(0, { block: true }));
     expect(blow(m, a, b, hit)).toBe(false);
-    expect(b.p.hp).toBe(100);
+    expect(b.p.hp).toBe(HP);
     expect(b.p.stamina).toBeLessThan(100);
     run(m, 30, orders(1.4), orders(0));
     run(m, 1, orders(1.4), orders(0, { block: true }));

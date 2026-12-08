@@ -1,6 +1,6 @@
 // The stands' panel (spectators and eliminated gladiators): the beast ballot, the crowd gauge and
 // the cheer button, along the bottom so the sand stays clear. Only repaints what has changed.
-import { t } from '../ui/hud';
+import { say, t } from '../i18n';
 import { CFG } from '../../shared/sim/data';
 import { VOTE_OPTIONS, type VoteOption } from '../../shared/sim/vote';
 import type { BallotView, BeastView } from '../../shared/net/protocol';
@@ -53,6 +53,9 @@ export class Stands {
   private mine: { ballot: number; option: VoteOption | null } | null = null;
   private key = '';
   private level = 0;
+  /** The cheer button is grey: just used, or the fight has not begun. */
+  private cooling = false;
+  private waiting = false;
 
   constructor(parent: HTMLElement, actions: StandsActions) {
     this.root = el('div', parent, 'stands', 'stands');
@@ -66,19 +69,19 @@ export class Stands {
     }
     this.status = el('small', this.root, '', 'voteStatus');
     const row = el('div', this.root, 'crowdRow');
-    el('span', row).textContent = t('hud.crowd');
+    say(el('span', row), 'hud.crowd');
     this.gauge = el('div', row, 'gauge', 'gauge');
     this.fill = el('i', this.gauge);
     el('b', this.gauge).style.left = `${(GAUGE.elephantAt / GAUGE.max) * 100}%`;
     this.value = el('small', row, '', 'crowd');
     this.cheerButton = el('button', row, '', 'cheer');
-    this.cheerButton.textContent = t('crowd.cheer');
+    say(this.cheerButton, 'crowd.cheer');
     this.cheerButton.addEventListener('click', () => {
       this.cheerButton.blur();
       actions.cheer();
       // The server ignores cheers closer than this.
-      this.cheerButton.disabled = true;
-      window.setTimeout(() => { this.cheerButton.disabled = false; }, GAUGE.minInterval * 1000 + 50);
+      this.cooling = this.cheerButton.disabled = true;
+      window.setTimeout(() => { this.cooling = false; this.cheerButton.disabled = this.waiting; }, GAUGE.minInterval * 1000 + 50);
     });
   }
 
@@ -87,11 +90,16 @@ export class Stands {
     this.mine = this.ballot = null;
     this.key = '';
     this.level = 0;
+    this.waiting = false;
+    this.cheerButton.disabled = this.cooling;
     this.fill.style.transform = 'scaleX(0)';
     this.hide();
   }
 
   hide(): void { this.root.style.display = 'none'; }
+
+  /** Another language: the next update() writes the ballot again. */
+  repaint(): void { this.key = ''; }
 
   voted(ballot: number, option: VoteOption): void { this.mine = { ballot, option }; }
 
@@ -100,15 +108,19 @@ export class Stands {
     if (this.ballot && this.mine?.ballot !== this.ballot.id) this.mine = { ballot: this.ballot.id, option: null };
   }
 
-  update(vote: BallotView | null, crowd: number, beast: BeastView | null, head: string): void {
+  update(vote: BallotView | null, crowd: number, beast: BeastView | null, head: string, waiting: boolean): void {
     if (!vote) { this.hide(); return; }
     this.ballot = vote;
     this.root.style.display = 'flex';
     this.gaugeTo(Math.round(crowd));
+    if (waiting !== this.waiting) {
+      this.waiting = waiting;
+      this.cheerButton.disabled = waiting || this.cooling;
+    }
     const left = Math.ceil(vote.left);
     const alive = beast !== null && beast.action !== 'dead';
     const mine = this.mine?.ballot === (vote.open ? vote.id : vote.last?.id) ? this.mine : null;
-    const key = `${head}|${vote.id}|${vote.open}|${left}|${vote.options.join()}|${vote.tally.join()}|${vote.last?.id}|${vote.last?.choice}|${alive}|${mine?.option}|${!!mine}`;
+    const key = `${head}|${vote.id}|${vote.open}|${left}|${vote.options.join()}|${vote.tally.join()}|${vote.last?.id}|${vote.last?.choice}|${alive}|${mine?.option}|${!!mine}|${waiting}`;
     if (key === this.key) return;
     this.key = key;
     this.head.textContent = head;
@@ -133,7 +145,7 @@ export class Stands {
     const hint = vote.open
       ? choice || t(vote.options.includes('elephant') ? 'vote.pick' : 'vote.pickNoElephant', { n: GAUGE.elephantAt })
       : [choice, t(alive ? 'vote.beast' : last ? 'vote.wait' : 'crowd.hint', { n: GAUGE.elephantAt })].filter(Boolean).join(' · ');
-    this.status.textContent = hint;
+    this.status.textContent = waiting ? t('crowd.locked') : hint;
   }
 
   private gaugeTo(level: number): void {
@@ -141,7 +153,7 @@ export class Stands {
     const rose = level > this.level;
     this.level = level;
     this.fill.style.transform = `scaleX(${Math.min(1, level / GAUGE.max)})`;
-    this.value.textContent = t('crowd.value', { n: level, max: GAUGE.max });
+    say(this.value, 'crowd.value', { n: level, max: GAUGE.max });
     this.gauge.classList.toggle('high', level >= GAUGE.elephantAt);
     if (rose) {
       // Restarting the animation needs a reflow between the two class changes.

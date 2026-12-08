@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     viewport: { width: 1280, height: 720 },
+    // The tests read French texts; i18n.spec.ts sets other locales itself.
+    locale: 'fr-FR',
     launchOptions: {
       executablePath: process.env.PW_BROWSER || undefined,
       args: ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],

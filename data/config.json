@@ -206,7 +206,7 @@
     }
   },
   "online": {
-    "maxPlayers": 5, "minPlayers": 2, "snapshotHz": 20, "countdown": 3, "matchSeconds": 180, "hurtIframes": 0.25,
+    "maxPlayers": 5, "minPlayers": 2, "snapshotHz": 20, "countdown": 3, "matchSeconds": 300, "maxHp": 200, "hurtIframes": 0.25,
     "spawnHalfX": 9, "spawnHalfZ": 6, "reconnectSeconds": 15, "inputSilence": 0.25, "inputQueue": 8,
     "inputBuffer": 3,
     "inputDrainSeconds": 1,
@@ -223,9 +223,13 @@
     "spectatorView": { "focusZ": 3, "distance": 34 },
     "spectatorHz": 10, "maxSpectators": 50, "maxConnections": 150,
     "maxRooms": 10, "maxPerIp": 20, "roomIdleSeconds": 600,
+    "codeTries": { "max": 5, "maxPerAddress": 20, "windowSeconds": 60 },
     "vote": { "period": 60, "open": 10, "minInterval": 0.5, "grace": 0.4 },
     "gauge": { "max": 100, "perCheer": 4, "decayPerSec": 1.5, "minInterval": 1, "elephantAt": 60 },
+    "bet": { "start": 100, "refill": 50, "cap": 1000, "min": 1, "max": 500, "countdown": 8, "open": 5, "minInterval": 0.5, "top": 5, "stakes": [10, 25, 50] },
     "rings": ["#2f7bff", "#35e06a", "#ffe23d", "#ffffff", "#ff7300"]
   },
+  "mobile": { "autoLow": true, "pixelRatio": 1, "weakCores": 4, "weakMemoryGb": 4, "fitAspect": 1.5, "maxZoomOut": 1.6 },
+  "touch": { "stickSize": 120, "attackSize": 76, "buttonSize": 60, "deadzone": 0.18, "aimRange": 7, "aimAhead": 4, "moveBias": 0.35 },
   "ui": { "menuArmDelay": 0.4, "deniedBlink": 0.5, "deniedCooldown": 1.0 }
 }

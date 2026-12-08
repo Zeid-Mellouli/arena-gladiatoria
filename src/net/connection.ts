@@ -21,6 +21,7 @@ export class Connection {
   private heard = 0;
   private checked = 0;
   private name = '';
+  private token = '';
 
   constructor(readonly url: string, private readonly onMessage: (msg: ServerMsg) => void, private readonly onState: (s: LinkState) => void) {
     window.setInterval(() => this.beat(), PING_MS);
@@ -86,14 +87,17 @@ export class Connection {
     window.clearTimeout(this.deadline);
     this.deadline = window.setTimeout(() => this.abandon(), LINK.attemptTimeout * 1000);
     socket.onopen = () => {
-      const token = sessionStorage.getItem(`${TOKEN_KEY} ${this.url}`) ?? '';
+      // Without storage the seat is still taken back after a drop, only not after a reload.
+      let token = this.token;
+      try { token = sessionStorage.getItem(`${TOKEN_KEY} ${this.url}`) ?? token; } catch { /* blocked */ }
       socket.send(JSON.stringify({ t: 'hello', v: PROTOCOL, name: this.name, token }));
     };
     socket.onmessage = (ev) => {
       const msg = JSON.parse(String(ev.data)) as ServerMsg;
       this.heard = performance.now();
       if (msg.t === 'welcome') {
-        sessionStorage.setItem(`${TOKEN_KEY} ${this.url}`, msg.token);
+        this.token = msg.token;
+        try { sessionStorage.setItem(`${TOKEN_KEY} ${this.url}`, msg.token); } catch { /* blocked */ }
         window.clearTimeout(this.deadline);
         this.lostAt = 0;
         this.attempts = 0;

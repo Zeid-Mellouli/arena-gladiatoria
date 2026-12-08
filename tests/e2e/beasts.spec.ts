@@ -49,7 +49,7 @@ test('a beast sent by the server is drawn and its kill is told @online', async (
   await page.evaluate(() => {
     const feed = window.online!.feed;
     const players = [{ slot: 0, name: 'Alba', cls: 'sword' as const }, { slot: 1, name: 'Brutus', cls: 'spear' as const }];
-    feed({ t: 'room', code: 'ABCDE', phase: 'fight', you: 0, host: 0, players: players.map((p) => ({ ...p, ready: true, connected: true })) });
+    feed({ t: 'room', id: '0badcafe', code: 'ABCDE', private: false, phase: 'fight', you: 0, host: 0, players: players.map((p) => ({ ...p, ready: true, connected: true })) });
     feed({ t: 'start', players });
     const beast = { kind: 'lion' as const, gate: 0, x: 1.5, z: 0, heading: -1.57, hp: 90, hpMax: 160, action: 'windup' as const, t: 0.5, flash: 0, telegraph: { x: 0.1, z: 0, radius: 1.1, progress: 0.6 } };
     const peer = (slot: number, x: number, action: 'idle' | 'dead') => [slot, x, 0, 1.57, action === 'dead' ? 0 : 80, action, 0, 0, 0, 0, 0, 0, 0] as const;
@@ -73,7 +73,7 @@ test('the beast is heard by one who has no gladiator @online', async ({ page }) 
     const feed = window.online!.feed;
     const players = [{ slot: 0, name: 'Alba', cls: 'sword' as const }, { slot: 1, name: 'Brutus', cls: 'spear' as const }];
     // Seat -1: a spectator.
-    feed({ t: 'room', code: 'ABCDE', phase: 'fight', you: -1, host: 0, players: players.map((p) => ({ ...p, ready: true, connected: true })) });
+    feed({ t: 'room', id: '0badcafe', code: 'ABCDE', private: false, phase: 'fight', you: -1, host: 0, players: players.map((p) => ({ ...p, ready: true, connected: true })) });
     feed({ t: 'start', players });
     const beast = { kind: 'elephant' as const, gate: 0, x: 1.5, z: 0, heading: -1.57, hp: 90, hpMax: 400, action: 'windup' as const, t: 0.5, flash: 0, telegraph: null };
     feed({

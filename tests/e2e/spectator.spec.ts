@@ -25,7 +25,7 @@ async function shot(page: Page, name: string): Promise<void> {
 const expect = base.configure({ timeout: 30_000 });
 
 interface State {
-  view: string; link: string; room: string | null; you: number; watching: string; countdown: number; crowd: number;
+  view: string; link: string; room: string | null; roomId: string | null; you: number; watching: string; countdown: number; crowd: number;
   camera: number[];
   vote: { open: boolean; left: number; tally: number[]; last: { choice: string | null } | null } | null;
   beast: { kind: string; action: string } | null;
@@ -63,7 +63,8 @@ test('spectators and a fallen gladiator vote a beast into a running fight @onlin
     await id(a.page, 'create').click();
     await expect.poll(async () => (await state(a.page)).room).not.toBeNull();
     const code = (await state(a.page)).room!;
-    await id(b.page, `join-${code}`).click();
+    const arena = (await state(a.page)).roomId!;
+    await id(b.page, `join-${arena}`).click();
     await id(b.page, 'ready').click();
     // A third gladiator, so that the first death does not end the fight.
     const third = await TestClient.open(PORT, 'Cassia');
@@ -73,18 +74,18 @@ test('spectators and a fallen gladiator vote a beast into a running fight @onlin
     await expect(id(a.page, 'start')).toBeEnabled();
     await id(a.page, 'start').click();
 
-    await expect(id(s.page, `watch-${code}`)).toBeVisible({ timeout: 30_000 });
+    await expect(id(s.page, `watch-${arena}`)).toBeVisible({ timeout: 30_000 });
     await id(s.page, 'refresh').click();
     await shot(s.page, 'menu');
-    await id(s.page, `watch-${code}`).click();
-    await expect.poll(async () => (await state(s.page)).watching).toBe(code);
-    await expect(id(s.page, 'watching')).toContainText(code);
+    await id(s.page, `watch-${arena}`).click();
+    await expect.poll(async () => (await state(s.page)).watching).toBe(arena);
+    await expect(id(s.page, 'watching')).toContainText('Alba');
     const others: TestClient[] = [];
     for (const name of ['Livia', 'Marcus']) {
       const c = await TestClient.open(PORT, name);
       clients.push(c);
       others.push(c);
-      c.send({ t: 'watch', code });
+      c.send({ t: 'watch', id: arena });
       await c.wait('watching');
     }
 
@@ -115,7 +116,7 @@ test('spectators and a fallen gladiator vote a beast into a running fight @onlin
     // (Before any beast, which could end the fight.) A dropped connection comes back to the same fight.
     await s.page.evaluate(() => window.online!.cut());
     await expect.poll(async () => (await state(s.page)).link, { timeout: 15_000 }).toBe('open');
-    await expect.poll(async () => (await state(s.page)).watching, { timeout: 15_000 }).toBe(code);
+    await expect.poll(async () => (await state(s.page)).watching, { timeout: 15_000 }).toBe(arena);
     await expect(id(s.page, 'stands')).toBeVisible();
 
     // A fresh ballot with time to spare.
@@ -181,7 +182,7 @@ test('the elephant comes in by the north gate, seen from the stands @online', as
     await page.evaluate(({ gate, z }) => {
       const feed = window.online!.feed;
       const players = [{ slot: 0, name: 'Alba', cls: 'sword' as const }, { slot: 1, name: 'Brutus', cls: 'spear' as const }];
-      feed({ t: 'watching', code: 'ABCDE', players });
+      feed({ t: 'watching', id: '0badcafe', host: 'Alba', private: false, phase: 'fight', players });
       const peer = (slot: number, x: number) => [slot, x, -7, 3.14, 80, 'idle' as const, 0, 0, 0, 0, 0, 0, 0] as const;
       const beast = { kind: 'elephant' as const, gate, x: 0, z, heading: 0, hp: 400, hpMax: 400, action: 'enter' as const, t: 1, flash: 0, telegraph: null };
       feed({
@@ -206,19 +207,19 @@ test('2 gladiators and 3 spectators: the vote lets a beast in @online', async ({
     const s = await open(browser, 'Spectatrix', 8093);
     await id(a.page, 'create').click();
     await expect.poll(async () => (await state(a.page)).room).not.toBeNull();
-    const code = (await state(a.page)).room!;
-    await id(b.page, `join-${code}`).click();
+    const arena = (await state(a.page)).roomId!;
+    await id(b.page, `join-${arena}`).click();
     await id(b.page, 'ready').click();
     await expect(id(a.page, 'start')).toBeEnabled();
     await id(a.page, 'start').click();
 
     await id(s.page, 'refresh').click();
-    await id(s.page, `watch-${code}`).click();
-    await expect.poll(async () => (await state(s.page)).watching).toBe(code);
+    await id(s.page, `watch-${arena}`).click();
+    await expect.poll(async () => (await state(s.page)).watching).toBe(arena);
     for (const name of ['Livia', 'Marcus']) {
       const c = await TestClient.open(8093, name);
       clients.push(c);
-      c.send({ t: 'watch', code });
+      c.send({ t: 'watch', id: arena });
       await c.wait('watching');
     }
     await expect.poll(async () => { const v = (await state(s.page)).vote; return v?.open ? v.left : 0; }, { timeout: 120_000, intervals: [500] }).toBeGreaterThan(10);

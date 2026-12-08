@@ -9,7 +9,7 @@ import { getStyle } from './engine/styles';
 import { install, manual, params, seedFrom, testMode } from './engine/hook';
 import { AutoQuality } from './engine/autoquality';
 import { ARENA } from '../shared/sim/data';
-import { CLASS_IDS, DEFAULT_CLASS, isClassId } from '../shared/sim/weapons';
+import { CLASSES, CLASS_IDS, DEFAULT_CLASS, isClassId } from '../shared/sim/weapons';
 import { newIntent, newWorld, openSelect, pickUpgrade, restartRun, setScreen, startRun, startWave, stepWorld, togglePause, toTitle } from '../shared/sim/world';
 import { spawnEnemy } from '../shared/sim/enemies';
 import { damageEnemy, killEnemy } from '../shared/sim/combat';
@@ -22,14 +22,20 @@ import { buildThumb } from './view/thumb';
 import { IMPERIAL_BOX } from './view/tribune';
 import { Actors } from './view/actors';
 import { Hud } from './ui/hud';
+import { Guide } from './ui/guide';
+import { pageTitle, useTouchTexts } from './i18n';
+import { TouchControls } from './ui/touch';
+import { AutoAim } from './game/touch';
 import { Effects } from './view/effects';
 import { Sound } from './audio/sound';
 import { loadingDone, loadingStarted, orExplain } from './ui/loading';
-import { loadPerformance } from './ui/settings';
+import { performanceChoice, tickPerformance } from './ui/settings';
+import { mobileLayout } from './ui/mobile';
+import { deviceTier, readDevice, startsLow } from './engine/device';
 
 installErrorCapture();
 loadingStarted();
-document.title = config.title;
+pageTitle('title.name');
 
 const style = getStyle(params.get('style') ?? config.style);
 const quality = (params.get('quality') ?? config.quality) as Quality;
@@ -45,6 +51,9 @@ const thumb = buildThumb(gfx.scene);
 const actors = new Actors(gfx.scene, style, art.heroes, art.foes);
 const camera = new ArenaCamera(gfx.camera, config.camera, ARENA.playable);
 const sound = new Sound();
+const tier = deviceTier(readDevice(), config.mobile);
+useTouchTexts(tier === 'mobile');
+const guide = new Guide(document.getElementById('hud')!, 'solo', tier === 'mobile');
 const hud = new Hud(document.getElementById('hud')!, {
   start: () => openSelect(world),
   choose: (i) => { if (world.screen === 'select') startRun(world, CLASS_IDS[i]); },
@@ -55,21 +64,26 @@ const hud = new Hud(document.getElementById('hud')!, {
   volume: (channel, value) => sound.setVolume(channel, value),
   preview: (channel) => sound.preview(channel),
   performance: (on) => { if (on) lowQuality(); },
+  help: () => guide.open(),
 }, sound.volumes);
+const touch = tier === 'mobile' ? new TouchControls(document.getElementById('hud')!, input, config.touch) : null;
+const autoAim = new AutoAim(config.touch);
 loadingDone();
+guide.firstLaunch();
 
 const effects = new Effects(gfx.scene, style);
 
 /** Weak machine, the player's choice or ?quality=low. */
 function lowQuality(): void {
   if (gfx.low) return;
-  gfx.setLow();
+  gfx.setLow(tier === 'mobile' ? config.mobile.pixelRatio : undefined);
   arena.lighten();
 }
-const saved = !params.has('quality') && loadPerformance();
-if (saved || params.get('quality') === 'low') lowQuality();
+const low = !params.has('quality') && startsLow(tier, performanceChoice(), testMode, config.mobile);
+if (low || params.get('quality') === 'low') lowQuality();
+if (low) tickPerformance();
 // Measured on real frames only: never in manual or test mode, never over a forced ?quality=.
-const auto = testMode || params.has('quality') || saved ? null : new AutoQuality();
+const auto = testMode || params.has('quality') || low ? null : new AutoQuality();
 // Browsers only let audio start from a real user gesture.
 for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => sound.unlock());
 document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
@@ -90,6 +104,14 @@ function readIntent(): void {
   intent.moveZ = -axis.y; // the camera never turns: screen up is -Z
   input.ndc(ndc);
   if (aimOverride) { intent.aimX = aimOverride.x; intent.aimZ = aimOverride.z; }
+  else if (touch) {
+    // No cursor under a finger: the nearest foe is aimed at.
+    const p = world.player;
+    autoAim.begin(p.x, p.z, p.heading, intent.moveX, intent.moveZ);
+    for (const e of world.enemies) if (e.active && e.action !== 'dead') autoAim.offer(e.x, e.z);
+    autoAim.result(ground);
+    intent.aimX = ground.x; intent.aimZ = ground.z;
+  }
   else if (camera.groundPoint(ndc.x, ndc.y, ground)) { intent.aimX = ground.x; intent.aimZ = ground.z; }
   intent.attack = input.pressed('attack');
   intent.block = input.held('block');
@@ -163,6 +185,11 @@ function render(alpha: number): void {
   arena.update(world.time, excitement, manual ? world.time : now / 1000);
   thumb.update(world.screen);
   hud.update(world, sound.muted);
+  if (touch) {
+    const p = world.player;
+    touch.show(playing);
+    touch.special(p.cls, 1 - p.specialCooldown / (CLASSES[p.cls].special.cooldown * world.stats.specialCooldownMult));
+  }
   gfx.follow(camera.renderFocus);
   gfx.render();
   debug.frame(gfx.renderer, debugText);
@@ -172,6 +199,7 @@ function debugText(): string {
   return `Style      ${style.id}\nPosition   ${world.player.x.toFixed(1)}, ${world.player.z.toFixed(1)}`;
 }
 
+mobileLayout(gfx, canvas, [camera], config.mobile);
 camera.setWide(true); // the game opens on the title
 const loop = new FixedLoop({ update, render });
 

@@ -19,7 +19,7 @@ Jouer en ligne : <URL à ajouter après le déploiement>
 | ![Un spectateur vote pour la bête, avec le compte à rebours](media/spectator-vote.jpg) | |
 | Un spectateur vote pour la bête, avec le compte à rebours | |
 
-Les captures viennent de la version de production, avec `tools/capture-media.mjs`.
+Les captures, faites avec `tools/capture-media.mjs`, viennent d'une version antérieure : les menus et le salon actuels sont différents.
 
 ## Fonctionnalités
 - Cinq classes d'armes, chacune avec sa portée, ses combos, sa garde et son attaque spéciale.
@@ -27,12 +27,18 @@ Les captures viennent de la version de production, avec `tools/capture-media.mjs
 - Une foule qui réagit au combat (calme à déchaînée) et un empereur dans sa loge.
 - Trois bêtes que la foule peut faire entrer : lion, tigre, éléphant.
 - Tous les modèles 3D sont construits par des scripts Blender et tous les sons sont synthétisés par le code du jeu : aucune ressource téléchargée.
-- Réglages gardés (volumes, pseudo, mode performance), reconnexion automatique en ligne, mode performance pour les machines faibles.
+- **Français et anglais** : la langue du navigateur par défaut, avec un sélecteur FR | EN dans le menu et le salon.
+- **Mobile** : portrait et paysage, joystick et boutons de combat à l'écran, visée automatique.
+- **Guide « Comment jouer »** au premier lancement du solo et de l'en ligne : on le ferme avec la croix ou Échap, on coche « Ne plus afficher », on le rouvre avec le bouton « ? ».
+- **Salles privées** à code secret, et **paris des spectateurs en points virtuels** (sans valeur réelle).
+- Réglages gardés (langue, volumes, pseudo, mode performance), reconnexion automatique en ligne, mode performance activé d'office sur mobile et machine faible.
 
 ## Modes de jeu
 - **Solo** : cinq vagues, la dernière avec le Champion de Rome (10 à 15 minutes environ). Un bonus au choix entre les vagues.
-- **En ligne, chacun pour soi** : 2 à 5 gladiateurs, combats de 3 minutes (après un compte à rebours de 3 secondes). On crée un salon et on donne son code de 5 lettres, ou on rejoint une arène ouverte de la liste.
+- **En ligne, chacun pour soi** : 2 à 5 gladiateurs, **200 points de vie**, combats de **5 minutes au plus** (après un court compte à rebours). Le dernier debout gagne ; au bout du temps, la vie restante départage, et à vie égale c'est une égalité.
+- **Salles publiques ou privées** : une salle publique se rejoint depuis la liste ou avec son code de 5 lettres. Une salle privée (cadenas) demande son code secret pour jouer ; tout le monde peut la regarder sans code. Après 5 codes faux en une minute, il faut attendre.
 - **Spectateurs et vote** : tout le monde peut regarder un combat en cours. Un scrutin s'ouvre chaque minute (ouvert 10 secondes par défaut) ; les spectateurs, et les gladiateurs éliminés, votent pour un **lion**, un **tigre**, un **éléphant** ou **rien**. L'éléphant n'est proposé que si les acclamations ont rempli la jauge de la foule à 60 sur 100. Acclamer remplit cette jauge.
+- **Paris des spectateurs** : les spectateurs (pas les combattants) parient sur un gladiateur depuis le lancement jusqu'à 5 secondes après le début, un pari par combat. Le gain est la mise multipliée par le nombre de combattants. On part avec 100 points, 50 sont rendus à zéro, 1000 au plus. **Points virtuels sans valeur réelle, aucun argent, aucun gain échangeable.** Pas de compte : les points ne sont pas conservés durablement.
 
 ## Les cinq classes
 Les chiffres sont lus dans `data/config.json`. Vitesses et portées sont en unités du jeu ; les dégâts sont par coup.
@@ -45,7 +51,7 @@ Les chiffres sont lus dans `data/config.json`. Vitesses et portées sont en unit
 | Grande hache | 3,6 | arc 170°, portée 2,3 | 18 · 28 | 90° | Tornade : deux tours de 28 dégâts, rayon 3,2, recharge 13 s |
 | Trident et filet | 3,9 | estoc, portée 2,5 | 14 · 14 · 24 | 100° | Filet : lancé jusqu'à 5, 12 dégâts, rayon 2,2, immobilise 3 s, recharge 9 s |
 
-Tous ont 100 points de vie et 100 d'endurance (qui revient de 30 par seconde après 0,6 s). Une roulade coûte 25 d'endurance (30 pour le marteau).
+Tous ont 100 points de vie en solo et 200 en ligne, et 100 d'endurance (qui revient de 30 par seconde après 0,6 s). Une roulade coûte 25 d'endurance (30 pour le marteau).
 
 ## Commandes
 Les touches sont lues par leur position physique : ZQSD au clavier AZERTY et WASD au QWERTY fonctionnent sans réglage.
@@ -62,6 +68,8 @@ Les touches sont lues par leur position physique : ZQSD au clavier AZERTY et WAS
 | Couper ou remettre le son | M |
 | Valider, choisir une classe ou un bonus | Entrée, 1 à 5 |
 
+Sur écran tactile : un joystick à gauche pour se déplacer, et les boutons **Frapper**, **Garde** (maintenu), **Esquive** et **Spéciale** à droite. La visée est automatique.
+
 ## Jouer en local
 Il faut Node 22.12 ou plus récent.
 
@@ -74,7 +82,7 @@ npm run launch
 ```
 npm run dev:online
 ```
-Ouvre ensuite `/online.html` dans deux fenêtres (l'une crée un salon, l'autre le rejoint avec le code). Pour d'autres PC du même Wi-Fi : `npm run host:lan`. Version de production, un seul processus pour le client et le serveur de jeu : `npm run build:prod` puis `npm start` (port 8080, réglages dans `server/config.ts`).
+Ouvre ensuite `/online.html` dans deux fenêtres (l'une crée un salon, l'autre le rejoint avec le code). Pour d'autres appareils du même Wi-Fi, téléphones compris : `npm run host:lan`. Version de production, un seul processus pour le client et le serveur de jeu : `npm run build:prod` puis `npm start` (port 8080, réglages dans `server/config.ts`).
 
 ## Déployer
 Hébergements gratuits, coûts mesurés par un test de charge et commandes pas à pas : voir [DEPLOY.md](DEPLOY.md).
@@ -91,6 +99,8 @@ Hébergements gratuits, coûts mesurés par un test de charge et commandes pas �
 - **La latence réelle d'Internet n'est pas testée.** La qualité réseau a été testée avec un délai et des pertes simulés sur un seul PC, pas entre joueurs éloignés.
 - **Les machines faibles ne sont pas testées.** La performance a été mesurée en rendu logiciel et sur un seul PC de développement ; le mode performance existe mais n'a pas été essayé sur du matériel modeste.
 - **Les sons des bêtes n'ont pas été écoutés** sur de vrais haut-parleurs : ils sont synthétisés et vérifiés seulement par le code.
+- **Le mobile** a été testé en émulation de navigateur et à la main sur un téléphone ; les images par seconde sur téléphone n'ont pas été mesurées.
+- Sur écran tactile, un spectateur n'a pas le bouton « ? » en plein combat.
 - Hébergement : les offres gratuites mettent le serveur en veille quand il est inactif et perdent les salles gardées en mémoire.
 
 ## Assistance de l'IA

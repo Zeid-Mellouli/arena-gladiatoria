@@ -11,7 +11,7 @@ const SERVER = 'ws://localhost:8091';
 const ONE_WAY = 50;
 
 interface State {
-  view: string; link: string; ping: number; room: string | null; countdown: number; correction: number;
+  view: string; link: string; ping: number; room: string | null; roomId: string | null; countdown: number; correction: number;
   peers: { x: number; z: number }[];
 }
 const state = (page: Page): Promise<State> => page.evaluate(() => window.online!.state as State);
@@ -45,7 +45,7 @@ test('two players see each other move with a 100 ms round trip @online', async (
   const b = await player(browser, 'Brutus');
   await a.page.locator('[data-id="create"]').click();
   await expect.poll(async () => (await state(a.page)).room).not.toBeNull();
-  await b.page.locator(`[data-id="join-${(await state(a.page)).room}"]`).click();
+  await b.page.locator(`[data-id="join-${(await state(a.page)).roomId}"]`).click();
   await b.page.locator('[data-id="ready"]').click();
   await a.page.locator('[data-id="start"]').click();
   for (const p of [a.page, b.page]) await expect.poll(async () => (await state(p)).view, { timeout: 30_000 }).toBe('fight');

@@ -5,6 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { MAX_MESSAGE_BYTES, PROTOCOL, parseClient } from '../shared/net/protocol';
 import { CFG } from '../shared/sim/data';
+import type { BetRules } from './bets';
 import { DT, Lobby, type Link, type Session } from './lobby';
 import { maskIp, type Log } from './log';
 import { startMetrics } from './metrics';
@@ -17,6 +18,8 @@ export interface ServerOptions {
   /** Seconds between ballots, and seconds one stays open (tests). */
   votePeriod?: number;
   voteOpen?: number;
+  /** Other bet settings than data/config.json (tests). */
+  bet?: Partial<BetRules>;
   /** No clock: the caller runs lobby.tick() (tests). */
   manual?: boolean;
   /** Messages per second and burst allowed to one connection (a client sends about 61). */
@@ -73,7 +76,7 @@ export async function startServer(o: ServerOptions): Promise<GameServer> {
   const lobby = new Lobby(
     o.seed,
     { ...(o.votePeriod ? { period: o.votePeriod } : {}), ...(o.voteOpen ? { open: o.voteOpen } : {}) },
-    { maxRooms, maxSpectators: o.maxSpectators, roomIdleSeconds: o.roomIdleSeconds, log },
+    { maxRooms, maxSpectators: o.maxSpectators, roomIdleSeconds: o.roomIdleSeconds, bet: o.bet, log },
   );
   const files = o.staticDir ? staticFiles(o.staticDir) : null;
   const started = performance.now();
@@ -160,7 +163,7 @@ export async function startServer(o: ServerOptions): Promise<GameServer> {
       if (msg.t === 'hello') {
         if (session) return;
         clearTimeout(mute);
-        session = lobby.hello(link, msg.name, msg.token);
+        session = lobby.hello(link, msg.name, msg.token, ip);
       } else if (session && session.link === link) lobby.handle(session, msg);
     });
     socket.on('close', (code) => {

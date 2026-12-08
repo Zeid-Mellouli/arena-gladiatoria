@@ -1,0 +1,229 @@
+/* Phones and small windows. The pages' own styles live next to their code; `body` in front of a
+   selector puts this sheet above them. A large desktop window matches none of the media queries. */
+
+/* Notch and home bar: zero on a desktop. */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+}
+/* No pinch, no double-tap zoom, no pull-to-refresh, no text inflation in landscape. */
+html, body { touch-action: pan-x pan-y; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body #hud { top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); }
+body #hud button { -webkit-user-select: none; user-select: none; }
+/* Menu backgrounds still reach the edges of the glass; their content stays inside. */
+body #hud .screen.dim, body #hud .screen[data-id] {
+  top: calc(-1 * var(--sat)); right: calc(-1 * var(--sar)); bottom: calc(-1 * var(--sab)); left: calc(-1 * var(--sal));
+  box-sizing: border-box; padding: var(--sat) var(--sar) var(--sab) var(--sal);
+}
+body #hud .screen.end[data-id] { padding-top: calc(5vh + var(--sat)); }
+body #hud .screen[data-id] .langs { top: calc(12px + var(--sat)) !important; right: calc(12px + var(--sar)) !important; }
+body #errors, body #debug { margin: var(--sat) var(--sar) var(--sab) var(--sal); }
+
+/* ---- Fingers: 44 px targets, 16 px fields (below that, iOS zooms into them). ---- */
+@media (pointer: coarse), (max-width: 900px), (max-height: 520px) {
+  body #hud button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
+  body #hud input:not([type="checkbox"]):not([type="range"]) { font-size: 18px; min-height: 44px; box-sizing: border-box; }
+  body #hud input[type="range"] { height: 44px; }
+  body #hud input[type="checkbox"] { width: 22px; height: 22px; margin: 0; flex: none; }
+  body #hud .perf { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+  body #hud a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* ---- Small screens, both ways up. ---- */
+@media (max-width: 900px), (max-height: 520px) {
+  /* The browser's own `small` falls to 10 px here: too small to read on a phone. */
+  body #hud small { font-size: max(11px, 0.85em); }
+  /* Menus scroll instead of overflowing. */
+  body #hud .screen.dim, body #hud .screen[data-id] { justify-content: safe center; overflow: hidden auto; pointer-events: auto; gap: 8px; }
+  body #hud .screen[data-id] { padding-top: calc(8px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
+  body #hud .screen.dim, body #hud .screen[data-id="title"] { padding-top: calc(62px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
+  body #hud .screen > :not(.stage, .langs) { flex-shrink: 0; max-width: calc(100% - 16px); }
+  body #hud .panel { box-sizing: border-box; min-width: 0; width: min(520px, calc(100% - 16px)); padding: 12px; }
+  body #hud h1, body #hud .panel h1, body #hud .screen[data-id] h1 { font-size: 28px !important; letter-spacing: 1px; }
+  body #hud .row { max-width: 100%; }
+  body #hud .seat { min-width: 0; }
+  body #hud .list { max-height: 144px; align-self: stretch; }
+  body #hud td { padding: 2px 5px; font-size: 13px; }
+  body #hud .code { font-size: 32px; letter-spacing: 6px; }
+
+  /* Solo menus. */
+  body #hud .classes { justify-content: center; gap: 10px; }
+  body #hud .classes button { width: 200px; gap: 4px; padding: 8px; font-size: 15px; }
+  body #hud .classes i { width: 20px; height: 20px; border-width: 4px; }
+  body #hud .cards { flex-wrap: wrap; justify-content: center; gap: 10px; }
+  body #hud .cards button { width: 190px; min-width: 0; height: auto; min-height: 120px; }
+  body #hud .volumes { grid-template-columns: auto minmax(0, 150px) 48px; }
+  body #hud .controls { display: grid; grid-template-columns: repeat(2, auto); gap: 0 16px; font-size: 13px; }
+
+  /* Solo gauges: all at the top, the bottom stays free for the fight (and the touch controls). */
+  body #hud .wave { left: 8px !important; top: 6px !important; font-size: 15px !important; }
+  body #hud .vitals { left: 8px !important; top: 28px; bottom: auto !important; font-size: 13px; }
+  body #hud .vitals .bar { width: 150px; }
+  body #hud .tally { right: 8px !important; top: 6px !important; font-size: 13px; }
+  body #hud .tally [data-id="score"] { font-size: 15px !important; }
+  body #hud .tally .bar { width: 150px !important; margin-left: auto; }
+  body #hud .ability { bottom: 8px !important; }
+  body #hud .ability .special { font-size: 15px; }
+  body #hud .boss { left: 50%; right: auto !important; transform: translateX(-50%); bottom: 92px !important; width: min(420px, 90%) !important; }
+  body #hud .boss .bar { width: 100% !important; }
+  body #hud .sound { display: none; }
+  body #hud .banner { font-size: 22px; top: 68%; }
+}
+
+/* ---- Held upright. ---- */
+@media (max-width: 900px) and (orientation: portrait) {
+  body #hud .classes { flex-direction: column; align-items: center; }
+  body #hud .classes button { width: min(360px, calc(100vw - 32px)); }
+
+  /* The fight screen: fighters and clock on top, the arena in the middle, the stands' panels below. */
+  body #hud .stage {
+    display: grid; box-sizing: border-box; padding: 8px; gap: 6px;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "fighters top" "fighters watch" ". ." "bets bets" "bottom bottom";
+  }
+  body #hud .stage .col { display: contents; }
+  body #hud .stage [data-id="fighters"] { grid-area: fighters; justify-self: start; align-self: start; }
+  /* border-box: WebKit's wider letters made a long name run under this box at 390 px. */
+  body #hud .stage .col.right > .box:first-child { grid-area: top; justify-self: end; align-self: start; box-sizing: border-box; min-width: 0 !important; max-width: 190px; font-size: 13px; }
+  body #hud .stage .watchbar { grid-area: watch; justify-self: end; align-self: start; max-width: 190px; font-size: 13px; }
+  body #hud .stage .bets { grid-area: bets; justify-self: stretch; width: auto; }
+  body #hud .stage .stands { grid-area: bottom; position: static; transform: none; width: auto; max-width: none; font-size: 14px; }
+  body #hud .stage .own { grid-area: bottom; position: static !important; justify-self: start; }
+  body #hud .stage .bar { width: 120px; height: 8px; }
+  body #hud .stage .fighter { margin-bottom: 3px; font-size: 13px; }
+  body #hud .stage .fighter .row { flex-wrap: nowrap; gap: 5px; }
+  body #hud .stage .big { top: 38%; }
+  body #hud .stands .options { grid-template-columns: 1fr 1fr; gap: 6px; }
+  body #hud .stands .options[style*="flex"] { display: grid !important; }
+  body #hud .stands .crowdRow { gap: 6px; }
+  /* While the bet is being chosen, the ballot (closed then) leaves its room. */
+  body #hud .stage:has(.form.open) .stands :is([data-id="note"], [data-id="voteStatus"], [data-id="voteTitle"], .options) { display: none !important; }
+}
+
+/* ---- Held sideways: the bet is a side panel, and the arena moves over (mobile.ts). ---- */
+@media (max-height: 520px) and (orientation: landscape) {
+  body #hud .controls { grid-template-columns: repeat(4, auto); font-size: 12px; }
+  body #hud .stands [data-id="note"] { display: none; }
+  /* A phone on its side is 342 px tall: the ballot sits lower so the bet above stays clear. */
+  body #hud .stage .stands { bottom: 3px; padding-top: 2px; padding-bottom: 2px; }
+  body #hud .col.right .bets:has(.form.open) { width: 232px; max-height: none; gap: 4px; padding: 4px 6px; }
+  body #hud .col.right .bets:has(.form.open) :is(.form, .group) { gap: 4px; }
+  body #hud .col.right .bets:has(.form.open) .fighters button { flex-basis: 90px; font-size: 13px; padding: 2px 4px; }
+  body #hud .col.right .bets:has(.form.open) .group:not(.fighters) button { flex-basis: 44px; padding: 2px; }
+  body #hud .col.right .bets:has(.form.open) .notice { font-size: 11px; }
+  body #hud .stage:has(.form.open) .col.right > .box:first-child { display: none; }
+  body #hud .stage:has(.form.open) .stands { left: 166px; right: 250px; width: auto; max-width: none; padding: 4px 6px; }
+  body #hud .stage:has(.form.open) .stands :is([data-id="voteStatus"], [data-id="voteTitle"], [data-id="crowd"], .options) { display: none !important; }
+}
+
+
+/* ---- Touch controls (touch.ts): body.touchui only, never with a mouse. ---- */
+body #hud .touch { position: absolute; inset: 0; text-shadow: 0 1px 3px #000; }
+body #hud .touch:not(.on) :is(.stick, .pad) { display: none; }
+body #hud .touch .stick, body #hud .touch .pad { position: absolute; bottom: 12px; }
+body #hud .touch .stick {
+  left: 12px; width: var(--stick); height: var(--stick); box-sizing: border-box; border-radius: 50%;
+  background: #140b0670; border: 2px solid #e8c87099; pointer-events: auto; touch-action: none;
+}
+body #hud .touch .knob {
+  position: absolute; left: 28%; top: 28%; width: 44%; height: 44%; border-radius: 50%;
+  background: #e8c870d0; border: 2px solid #fff8; box-sizing: border-box; pointer-events: none;
+}
+body #hud .touch .pad { right: 12px; width: calc(var(--atk) + var(--btn) + 8px); height: calc(var(--atk) + var(--btn) + 8px); }
+body #hud button.tbtn {
+  box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; overflow: hidden;
+  background: #6d2a1ed8; font: 700 12px/1.1 system-ui, sans-serif; touch-action: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+body #hud button.tbtn span { pointer-events: none; }
+body #hud button.tbtn.held { filter: brightness(1.6); transform: scale(0.94); }
+body #hud .pad .tbtn { position: absolute; width: var(--btn); height: var(--btn); }
+body #hud .pad .attack { right: 0; bottom: 0; width: var(--atk); height: var(--atk); font-size: 14px; }
+body #hud .pad .block { right: calc(var(--atk) + 8px); bottom: 0; }
+body #hud .pad .dodge { right: calc((var(--atk) - var(--btn)) / 2); bottom: calc(var(--atk) + 8px); }
+body #hud .pad .special { right: calc(var(--atk) + 8px); bottom: calc(var(--btn) + 8px); font-size: 11px; }
+/* Two bars drawn here: no glyph to go missing. */
+body #hud button.tbtn.pause { width: 44px; height: 44px; border-radius: 8px; pointer-events: auto; }
+body #hud button.tbtn.pause::before { content: ""; display: block; width: 6px; height: 18px; margin: auto; border-left: 5px solid #fff; border-right: 5px solid #fff; }
+body #hud button.tbtn.pause span { display: none; }
+body #hud .touch > .pause { position: absolute; right: 12px; bottom: calc(var(--atk) + var(--btn) + 36px); }
+
+/* Solo gauges leave the bottom to the thumbs; the special button replaces the "E" disc. */
+body.touchui #hud :is(.ability, .sound) { display: none; }
+body.touchui #hud .vitals { top: 48px; bottom: auto !important; }
+body.touchui #hud .boss {
+  left: 50%; right: auto !important; transform: translateX(-50%); top: 6px; bottom: auto !important;
+  width: min(420px, calc(100% - 380px)) !important;
+}
+body.touchui #hud .boss .bar { width: 100% !important; }
+/* Online: the same, and the key reminder of one's own gauge goes. */
+body.touchui #hud .stage .own-special { display: none; }
+body.touchui #hud .stage .own { left: 50% !important; top: 8px; bottom: auto !important; transform: translateX(-50%); }
+body.touchui #hud .stage .own .bar { width: 120px; }
+body.touchui #hud .stage .col.right > .box.has-pause:first-child { min-width: 0 !important; max-width: 200px; }
+body.touchui #hud .stage .col.right > .box.has-pause:first-child .pause { display: block; margin: 4px 0 0 auto; }
+@media (max-width: 900px), (max-height: 520px) {
+  body.touchui #hud .vitals { top: 28px; }
+}
+@media (orientation: portrait) {
+  body.touchui #hud .boss { top: 132px; width: min(420px, 90%) !important; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  body.touchui #hud .stage .own { grid-area: watch; justify-self: end; align-self: start; transform: none; }
+  body.touchui #hud .stage .col.right > .box.has-pause:first-child { max-width: 160px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  body.touchui #hud .banner { top: 30%; }
+}
+
+
+/* ---- "?" and the "How to play" guide (guide.ts). ---- */
+body #hud button.help { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 22px; flex: none; }
+body #hud .titled { position: relative; padding: 0 56px; }
+body #hud .titled .help { position: absolute; right: 0; top: calc(50% - 22px); }
+body #hud .panel.helped { position: relative; }
+body #hud .panel.helped > .help { position: absolute; top: 8px; right: 8px; }
+
+.guide {
+  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  padding: calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));
+  background: #140b06d8; color: #fff; font: 600 16px/1.35 system-ui, sans-serif; text-align: left; touch-action: manipulation;
+}
+.guide[hidden], .guide img[hidden] { display: none; }
+.guide .card {
+  display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; width: min(640px, 100%); max-height: 100%;
+  padding: 12px 16px; background: #1b100a; border: 3px solid #e8c870; border-radius: 12px; box-shadow: 0 10px 40px #000c;
+}
+.guide header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.guide h2 { margin: 0; font-size: 22px; color: #e8c870; }
+.guide .content { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.guide img { width: 100%; max-height: 44vh; object-fit: contain; border-radius: 8px; background: #0d0f14; flex: 0 1 auto; min-height: 0; }
+.guide ul { margin: 0; padding-left: 18px; flex: none; }
+.guide li { margin-bottom: 3px; }
+.guide footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.guide label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.guide input { width: 22px; height: 22px; margin: 0; accent-color: #e8c870; }
+.guide nav { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.guide button {
+  min-width: 44px; min-height: 44px; padding: 6px 16px; cursor: pointer; font: 700 16px system-ui, sans-serif; color: #fff;
+  background: #6d2a1e; border: 2px solid #e8c870; border-radius: 6px;
+}
+.guide button:hover { background: #8d3a28; }
+.guide button:focus-visible, .guide input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.guide button:disabled { opacity: .4; cursor: default; }
+/* A cross drawn here: no glyph to go missing. */
+.guide .close { position: relative; width: 44px; height: 44px; padding: 0; flex: none; }
+.guide .close::before, .guide .close::after { content: ""; position: absolute; left: 10px; top: 19px; width: 20px; height: 3px; background: #fff; transform: rotate(45deg); }
+.guide .close::after { transform: rotate(-45deg); }
+
+/* Held sideways: the picture beside the words. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .guide { font-size: 14px; }
+  .guide .card { width: min(760px, 100%); gap: 6px; padding: 6px 12px; }
+  .guide h2 { font-size: 18px; }
+  .guide .content { flex-direction: row; align-items: center; gap: 12px; }
+  .guide img { width: 48%; max-height: 100%; }
+  .guide ul { flex: 1; }
+}

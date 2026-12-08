@@ -4,6 +4,8 @@ Arena Gladiatoria, réalisé avec le studio GAME_DEV_TEAM (équipe d'agents IA, 
 
 - **Modèles 3D et textures** : créés pour le projet par scripts Blender (`art/blender/`).
 - **Sons** : tous synthétisés par le code du jeu (`src/audio/synth.ts`). Aucun enregistrement ni échantillon.
+- **Images du guide** : captures du jeu lui-même (`tools/guide-shots.mjs`).
+- **Textes** français et anglais : écrits pour le projet (`data/text/`).
 - **Icône** : `favicon.svg`, dessinée pour le projet.
 - **Police** : celle du système, aucune police distribuée.
 

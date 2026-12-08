@@ -66,6 +66,7 @@ export class ArenaCamera {
   private readonly cosP: number;
   private readonly tanHalfFov: number;
   private dist = 0;
+  private zoomOut = 1; // narrow phone screens step back; 1 on a desktop
   private height = 0; // camera above the followed point
   private back = 0;   // camera south (+Z) of the followed point
   private fx = 0;     // followed point, this step
@@ -110,6 +111,12 @@ export class ArenaCamera {
   setDistance(d: number): void {
     const { distanceMin, distanceMax } = this.params;
     this.dist = Math.min(distanceMax, Math.max(distanceMin, Number.isFinite(d) ? d : this.params.distance));
+    this.pose(this.fx, this.fz);
+  }
+
+  /** Multiplies every framing distance (at least 1): shows more width on a narrow screen. */
+  setZoomOut(k: number): void {
+    this.zoomOut = Number.isFinite(k) && k > 1 ? k : 1;
     this.pose(this.fx, this.fz);
   }
 
@@ -192,7 +199,7 @@ export class ArenaCamera {
   private frame(x: number, z: number, blend: number): void {
     const over = this.params.overview;
     const b = over ? blend : 0;
-    const d = over ? this.dist + (over.distance - this.dist) * b : this.dist;
+    const d = (over ? this.dist + (over.distance - this.dist) * b : this.dist) * this.zoomOut;
     this.atX = x * (1 - b);
     this.atZ = over ? z + (over.focusZ - z) * b : z;
     this.height = d * this.sinP;
